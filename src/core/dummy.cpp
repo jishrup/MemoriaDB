@@ -1,0 +1,5 @@
+namespace memoriadb {
+
+void dummy() {}
+
+}

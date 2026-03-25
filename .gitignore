@@ -1,0 +1,12 @@
+build/
+*.o
+*.out
+*.a
+*.so
+*.dylib
+*.exe
+*.log
+*.cache
+*.DS_Store
+.vscode/
+.idea/
