@@ -2,178 +2,425 @@
 
 ## Overview
 
-MemoriaDB is planned in three major phases:
+MemoriaDB is developed in three major phases:
 
-- **Phase 1** — General-purpose foundation
-- **Phase 2** — Advanced hardware-aware optimization
-- **Phase 3** — Machine-specific acceleration
+- Phase 1 — General Purpose Foundation  
+- Phase 2 — Hardware Aware Optimization  
+- Phase 3 — Advanced Machine Aware System  
 
-The architecture should be designed so later phases can be added without rewriting the logical model.
-
----
-
-## Phase 1 — General-Purpose Foundation
-
-### Goal
-
-Build a clean, modular, single-node AI memory database with stable interfaces and baseline functionality.
-
-### Target Hardware
-
-- single-node machine
-- multicore CPU
-- SSD storage
-- no GPU required
-- no NUMA requirement
-- portable across modern development environments
-
-### Primary Focus
-
-- establish core architecture
-- define logical memory model
-- define query model
-- define execution flow
-- implement baseline storage abstractions
-- implement baseline retrieval paths
-
-### Phase 1 Features
-
-- memory record model
-- query planner skeleton
-- execution engine skeleton
-- baseline vector retrieval
-- metadata filtering
-- temporal filtering
-- graph relationship modeling
-- modular project structure
-- multithread-ready design
-
-### Phase 1 Hardware Awareness
-
-- multithreading
-- cache-friendly layouts
-- baseline memory locality awareness
-
-### Phase 1 Non-Goals
-
-- GPU acceleration
-- NUMA-specific optimization
-- distributed execution
-- machine-specific fast paths
-- deep low-level hardware tuning
-
-### Example Outcome
-
-At the end of Phase 1, MemoriaDB should be a functional, well-structured, single-node C++ system with a clear architecture and core contracts in place.
-
----
-
-## Phase 2 — Advanced Hardware-Aware Optimization
-
-### Goal
-
-Improve performance using portable hardware-aware techniques without changing the core logical model.
-
-### Focus Areas
-
-- SIMD optimization
-- improved cache utilization
-- better memory layouts
-- better batching
-- improved scheduling
-- more efficient operator execution
-
-### Phase 2 Improvements
-
-- SIMD vector search kernels
-- cache-aware data layout
-- improved metadata filtering efficiency
-- batched query execution
-- improved planner heuristics
-- lower-overhead execution paths
-
-### Example Outcome
-
-At the end of Phase 2, MemoriaDB should be substantially faster on modern CPUs while preserving the same overall architecture.
-
----
-
-## Phase 3 — Machine-Specific Acceleration
-
-### Goal
-
-Add machine-specific optimization paths for high-performance environments.
-
-### Focus Areas
-
-- NUMA-aware memory placement
-- thread pinning
-- machine-specific tuning
-- GPU-accelerated vector operations
-- platform-specific fast paths
-
-### Phase 3 Improvements
-
-- NUMA-aware storage partitioning
-- NUMA-aware scheduling
-- GPU-assisted distance computation
-- machine-tuned batch sizes
-- architecture-specific search kernels
-
-### Example Outcome
-
-At the end of Phase 3, MemoriaDB should be able to exploit advanced hardware more effectively while keeping the logical interfaces stable.
-
----
-
-## Architecture Stability Across Phases
-
-### Stable Components
-
-These should remain stable across all phases:
-
-- memory model
-- query model
-- planner structure
-- operator model
-- high-level APIs
-- module boundaries
-
-### Flexible Components
-
-These may evolve by phase:
-
-- vector index implementation
-- distance kernels
-- memory layout
-- scheduling policy
-- batching strategy
-- hardware capability detection
-- storage internals
-
----
-
-## Key Design Principle
-
-MemoriaDB should be:
-
-> stable at the top, flexible at the bottom
+The architecture is designed so that Phase 2 and Phase 3 improvements can be added without modifying the logical system.
 
 This means:
 
-- keep the logical model stable
-- keep the query and execution abstractions stable
-- allow physical implementations to evolve over time
+Stable logical architecture  
+Evolving physical implementation  
 
 ---
 
-## Phase Timeline Summary
+# Phase 1 — General Purpose Foundation
 
-### Phase 1
-Functional architecture and baseline system
+## Goal
 
-### Phase 2
-Portable hardware-aware performance optimization
+Build a clean, modular, single node AI memory database with stable architecture and working retrieval system.
 
-### Phase 3
-Machine-specific acceleration and advanced tuning
+Phase 1 focuses on correctness, architecture, and clean interfaces.
+
+This phase establishes the foundation for all later optimizations.
+
+---
+
+## Target Hardware
+
+- Single node machine  
+- Multicore CPU  
+- SSD storage  
+- No GPU requirement  
+- No NUMA requirement  
+
+---
+
+## Phase 1 Core Objectives
+
+- Define logical memory model  
+- Define query model  
+- Build append only storage engine  
+- Support vector retrieval  
+- Support metadata filtering  
+- Support temporal filtering  
+- Support relationship model  
+- Support isolation model  
+- Return content backed results  
+
+---
+
+## Phase 1 Features
+
+### Memory Model
+
+- ContentRecord  
+- EmbeddingRecord  
+- Versioning support  
+- Metadata support  
+- Provenance support  
+
+---
+
+### Storage Engine
+
+- Append only storage  
+- Content store  
+- Embedding store  
+- Metadata store  
+- Relationship store  
+
+---
+
+### Query Engine
+
+- Query planner skeleton  
+- Execution engine skeleton  
+- Vector search operator  
+- Metadata filter operator  
+- Temporal filter operator  
+- Result ranking  
+
+---
+
+### Retrieval
+
+- Exact vector search  
+- Top K retrieval  
+- Content resolution  
+- Basic ranking  
+
+---
+
+### Isolation
+
+- Tenant isolation fields  
+- App isolation fields  
+- Agent isolation fields  
+- User isolation fields  
+- Session isolation fields  
+
+---
+
+### Multimodal Support
+
+- Text  
+- Document  
+- Image reference  
+- Audio reference  
+- Video reference  
+
+---
+
+### Embedding Generation
+
+Phase 1 does not generate embeddings internally.
+
+Phase 1 uses:
+
+- External embedding providers  
+- Agent generated embeddings  
+- Model generated embeddings  
+
+---
+
+## Phase 1 Hardware Awareness
+
+- Multithreading  
+- Cache friendly layout  
+- Basic memory locality  
+
+---
+
+## Phase 1 Non Goals
+
+- GPU acceleration  
+- SIMD optimization  
+- NUMA optimization  
+- Internal embedding generation  
+- Distributed execution  
+
+---
+
+## Phase 1 Outcome
+
+At the end of Phase 1 MemoriaDB will be:
+
+- Functional  
+- Architecturally clean  
+- Single node memory database  
+- Supporting multimodal memory  
+- Supporting hybrid retrieval  
+- Ready for performance optimization  
+
+---
+
+# Phase 2 — Hardware Aware Optimization
+
+## Goal
+
+Improve performance using portable hardware aware techniques.
+
+Phase 2 improves CPU performance without changing the logical model.
+
+---
+
+## Phase 2 Core Objectives
+
+- SIMD vector computation  
+- Cache aware data layout  
+- Better batching  
+- Better scheduling  
+- Faster retrieval  
+
+---
+
+## Phase 2 Features
+
+### Vector Optimization
+
+- SIMD distance computation  
+- Batched vector search  
+- Cache optimized vector layout  
+
+---
+
+### Storage Optimization
+
+- Cache aware storage layout  
+- Compaction  
+- Better append only lifecycle  
+
+---
+
+### Query Optimization
+
+- Faster filtering  
+- Better planner heuristics  
+- Reduced overhead execution  
+
+---
+
+### Retrieval Optimization
+
+- Faster candidate generation  
+- Faster ranking  
+- Hybrid retrieval optimization  
+
+---
+
+### Relationship Optimization
+
+- Relationship indexing  
+- Faster graph traversal  
+
+---
+
+### Embedding Integration
+
+Phase 2 introduces embedding provider integration.
+
+Features:
+
+- Pluggable embedding providers  
+- External embedding adapters  
+- API based embedding generation  
+
+---
+
+## Phase 2 Hardware Awareness
+
+- SIMD instructions  
+- Prefetch optimization  
+- Better cache utilization  
+
+---
+
+## Phase 2 Non Goals
+
+- GPU acceleration mandatory  
+- NUMA specific tuning  
+- Machine specific optimizations  
+
+---
+
+## Phase 2 Outcome
+
+At the end of Phase 2 MemoriaDB will be:
+
+- Significantly faster  
+- CPU optimized  
+- Cache efficient  
+- Hardware aware  
+
+---
+
+# Phase 3 — Advanced Machine Aware System
+
+## Goal
+
+Add advanced hardware specific optimization and full system maturity.
+
+Phase 3 completes the MemoriaDB architecture.
+
+---
+
+## Phase 3 Core Objectives
+
+- GPU acceleration  
+- NUMA awareness  
+- Machine specific optimization  
+- Internal embedding generation  
+
+---
+
+## Phase 3 Features
+
+### Vector Acceleration
+
+- GPU accelerated vector search  
+- GPU distance computation  
+- GPU batch execution  
+
+---
+
+### Storage Acceleration
+
+- NUMA aware storage layout  
+- Thread pinning  
+- Machine tuned parameters  
+
+---
+
+### Execution Engine
+
+- NUMA aware scheduling  
+- GPU assisted operators  
+- Machine aware execution  
+
+---
+
+### Embedding Generation
+
+Phase 3 introduces optional internal embedding generation.
+
+Features:
+
+- Internal embedding engine  
+- GPU accelerated embedding generation  
+- Model integration  
+- Custom embedding pipelines  
+
+---
+
+### Query Optimization
+
+- Hardware aware planner  
+- Adaptive execution  
+- Machine tuned scheduling  
+
+---
+
+### Retrieval Optimization
+
+- High throughput retrieval  
+- Large memory optimization  
+- Low latency retrieval  
+
+---
+
+## Phase 3 Outcome
+
+At the end of Phase 3 MemoriaDB will be:
+
+- Hardware aware  
+- High performance  
+- Multimodal memory database  
+- GPU accelerated  
+- NUMA aware  
+- Production ready single node system  
+
+---
+
+# Architecture Stability Across Phases
+
+## Stable Components
+
+These remain stable:
+
+- Memory model  
+- Query model  
+- Planner structure  
+- Operator model  
+- High level APIs  
+- Isolation model  
+
+---
+
+## Flexible Components
+
+These evolve:
+
+- Storage layout  
+- Vector search implementation  
+- Execution scheduling  
+- Hardware optimization  
+- Index implementation  
+
+---
+
+# Phase Timeline Summary
+
+## Phase 1
+
+Functional architecture and working system
+
+## Phase 2
+
+Portable hardware aware optimization
+
+## Phase 3
+
+Machine specific acceleration and full system maturity
+
+---
+
+# Design Philosophy
+
+MemoriaDB should be:
+
+Stable at the top  
+Flexible at the bottom  
+
+This ensures:
+
+Clean architecture  
+High performance  
+Long term extensibility  
+
+---
+
+# Final Phase 3 Vision
+
+By Phase 3 MemoriaDB becomes:
+
+- Hardware aware  
+- Multimodal  
+- High performance  
+- AI native memory database  
+- Production ready single node system  
+
+MemoriaDB will support:
+
+- Vector retrieval  
+- Hybrid queries  
+- Multimodal memory  
+- Append only storage  
+- GPU acceleration  
+- NUMA awareness  
+- Optional embedding generation  
+
+This completes the MemoriaDB architecture.
