@@ -2,239 +2,389 @@
 
 ## Overview
 
-This roadmap defines the initial development path for MemoriaDB.
+This roadmap defines the development path for MemoriaDB.
 
-The goal is to move from project bootstrap to a functional architectural foundation before deep subsystem implementation.
+The goal is to move from a clean architectural foundation to a high performance hardware aware AI memory database.
 
----
+MemoriaDB development follows an architecture first approach:
 
-## Milestone 0 — Project Bootstrap
-
-### Goals
-
-- create repository
-- establish directory structure
-- set up CMake build
-- verify successful compilation
-- add initial architecture documents
-- create core bootstrap files
-
-### Status
-
-In progress
-
-### Deliverables
-
-- working repository structure
-- buildable C++ project
-- initial docs in `docs/`
-- minimal core module
+- Define architecture
+- Define contracts
+- Implement baseline system
+- Optimize performance
+- Add hardware aware execution
 
 ---
 
-## Milestone 1 — Core Contracts
+# Development Strategy
 
-### Goals
+MemoriaDB development is divided into stages:
 
-Define the foundational types and contracts used across the system.
-
-### Planned Items
-
-- `RecordId`
-- `Timestamp`
-- `StatusCode`
-- `Status`
-- `Modality`
-- `MemoryRecord`
-- `QueryRequest`
-- `QueryResult`
-- `QueryResponse`
-
-### Outcome
-
-A stable core interface that later subsystems can depend on.
+Milestone 0 — Project Bootstrap  
+Milestone 1 — Core Contracts  
+Milestone 2 — Memory Model  
+Milestone 3 — Query Model  
+Milestone 4 — Storage Model  
+Milestone 5 — Execution Engine  
+Milestone 6 — Baseline Retrieval  
+Milestone 7 — Hybrid Retrieval  
+Milestone 8 — Hardware Optimization Phase 2  
+Milestone 9 — Machine Acceleration Phase 3  
 
 ---
 
-## Milestone 2 — Query Model
+# Milestone 0 — Project Bootstrap
 
-### Goals
+## Goals
 
-Define the types of queries MemoriaDB supports and how those queries are represented.
+- Create repository
+- Establish directory structure
+- Setup CMake
+- Verify compilation
+- Add documentation
+- Add core bootstrap files
 
-### Planned Items
+## Deliverables
 
-- semantic query representation
-- metadata filters
-- temporal filters
-- relation constraints
-- query modes
-- top-k request model
-
-### Outcome
-
-A clear logical query representation that can drive planner and executor development.
-
----
-
-## Milestone 3 — Storage Abstractions
-
-### Goals
-
-Define clean interfaces for the major storage and index subsystems.
-
-### Planned Items
-
-- record store abstraction
-- vector index abstraction
-- metadata index abstraction
-- temporal index abstraction
-- graph store abstraction
-- blob store abstraction
-
-### Outcome
-
-Stable subsystem boundaries without committing too early to specific implementations.
+- Working repository
+- Buildable C++ project
+- Docs folder
+- Core module
 
 ---
 
-## Milestone 4 — Execution Engine Skeleton
+# Milestone 1 — Core Contracts
 
-### Goals
+## Goals
 
-Build the high-level execution model for handling queries.
+Define foundational types and interfaces.
 
-### Planned Items
+## Planned Items
 
-- planner skeleton
-- execution pipeline skeleton
-- operator abstraction
-- result merge flow
-- ranking hook points
+RecordId  
+Timestamp  
+StatusCode  
+Status  
+Modality  
+TenantId  
+AgentId  
+UserId  
+SessionId  
 
-### Outcome
+ContentRecord  
+EmbeddingRecord  
 
-A framework for routing queries to the right subsystems.
+QueryRequest  
+QueryResult  
+QueryResponse  
 
----
+Relationship  
 
-## Milestone 5 — Baseline Vector Search
+## Outcome
 
-### Goals
-
-Implement the first semantic retrieval path.
-
-### Planned Items
-
-- embedding storage
-- simple vector scan or baseline vector index
-- top-k retrieval
-- semantic query execution flow
-
-### Outcome
-
-The system can answer basic semantic retrieval queries end-to-end.
+Stable core interface.
 
 ---
 
-## Milestone 6 — Hybrid Retrieval
+# Milestone 2 — Memory Model
 
-### Goals
+## Goals
 
-Expand beyond semantic search into richer query execution.
+Define memory model.
 
-### Planned Items
+## Planned Items
 
-- metadata filtering
-- temporal filtering
-- graph expansion
-- hybrid ranking flow
+ContentRecord model  
+EmbeddingRecord model  
+Versioning model  
+Isolation model  
+Importance model  
+Provenance model  
 
-### Outcome
+## Outcome
 
-The system can answer vector + filter + relation queries.
-
----
-
-## Milestone 7 — Phase 1 Hardware Awareness
-
-### Goals
-
-Add baseline hardware-aware behavior suitable for the first phase.
-
-### Planned Items
-
-- multithreading
-- cache-friendly layouts
-- basic batching
-- low-overhead execution improvements
-
-### Outcome
-
-A stronger single-node baseline with meaningful performance improvements.
+Stable logical memory model.
 
 ---
 
-## Milestone 8 — Phase 2 Optimization
+# Milestone 3 — Query Model
 
-### Goals
+## Goals
 
-Add portable hardware-aware performance optimization.
+Define query representation.
 
-### Planned Items
+## Planned Items
 
-- SIMD kernels
-- improved batching
-- prefetch-aware execution
-- improved scheduler behavior
-- better memory layout tuning
+Semantic query  
+Metadata filter  
+Temporal filter  
+Relationship query  
+Hybrid query  
 
-### Outcome
+QueryRequest structure  
+QueryResult structure  
 
-A significantly faster CPU implementation without changing the logical system.
+## Outcome
 
----
-
-## Milestone 9 — Phase 3 Acceleration
-
-### Goals
-
-Add machine-specific optimization paths.
-
-### Planned Items
-
-- NUMA-aware execution
-- thread pinning
-- GPU-assisted vector processing
-- machine-tuned execution parameters
-
-### Outcome
-
-The system can better exploit advanced hardware environments.
+Stable query model.
 
 ---
 
-## Long-Term Goals
+# Milestone 4 — Storage Model
 
-Potential long-term goals include:
+## Goals
 
-- advanced persistence engine
-- adaptive query optimizer
-- cost-based planning
-- distributed architecture
-- multimodal production pipelines
-- more advanced compression and caching
+Define storage architecture.
+
+## Planned Items
+
+Append only storage  
+Content store  
+Embedding store  
+Metadata store  
+Relationship store  
+
+Segment design  
+Append log design  
+Basic compaction plan  
+
+## Outcome
+
+Stable storage abstraction.
 
 ---
 
-## Immediate Next Focus
+# Milestone 5 — Execution Engine
 
-The immediate focus should be:
+## Goals
 
-1. finish bootstrap cleanly
-2. add architecture docs
-3. define core contracts
-4. define query model
-5. only then move toward storage abstractions
+Build execution engine.
 
-This keeps the project architecture-first rather than implementation-chaotic.
+## Planned Items
+
+Planner skeleton  
+Execution pipeline  
+Operator model  
+Ranking pipeline  
+
+Operators
+
+VectorSearch  
+MetadataFilter  
+TimeFilter  
+GraphExpand  
+Ranking  
+MergeTopK  
+
+## Outcome
+
+Functional execution engine.
+
+---
+
+# Milestone 6 — Baseline Retrieval
+
+## Goals
+
+Implement first retrieval system.
+
+## Planned Items
+
+Exact vector search  
+Top K retrieval  
+Metadata filtering  
+Temporal filtering  
+Content resolution  
+
+## Outcome
+
+End to end retrieval system.
+
+---
+
+# Milestone 7 — Hybrid Retrieval
+
+## Goals
+
+Expand retrieval capabilities.
+
+## Planned Items
+
+Relationship expansion  
+Hybrid ranking  
+Isolation aware retrieval  
+Multimodal retrieval  
+
+## Outcome
+
+Hybrid retrieval system.
+
+---
+
+# Milestone 8 — Hardware Optimization Phase 2
+
+## Goals
+
+Optimize performance.
+
+## Planned Items
+
+SIMD vector computation  
+Cache aware layout  
+Batch execution  
+Improved scheduling  
+
+Storage optimization  
+Compaction improvements  
+
+## Outcome
+
+High performance CPU optimized system.
+
+---
+
+# Milestone 9 — Machine Acceleration Phase 3
+
+## Goals
+
+Add advanced hardware acceleration.
+
+## Planned Items
+
+GPU acceleration  
+NUMA aware scheduling  
+Thread pinning  
+Machine tuning  
+
+Internal embedding engine  
+Embedding provider integration  
+
+## Outcome
+
+Advanced hardware aware system.
+
+---
+
+# Long Term Milestones
+
+Future milestones:
+
+Distributed architecture  
+Advanced indexing  
+Adaptive planner  
+Cost based optimization  
+Advanced caching  
+Compression  
+
+---
+
+# Directory Structure
+
+Suggested structure
+
+```
+src/
+    core/
+    storage/
+    query/
+    execution/
+    index/
+    embedding/
+    planner/
+    utils/
+```
+
+```
+docs/
+    architecture.md
+    phases.md
+    roadmap.md
+```
+
+---
+
+# Development Order
+
+Recommended order
+
+1. Core contracts  
+2. Memory model  
+3. Query model  
+4. Storage model  
+5. Execution engine  
+6. Retrieval  
+7. Hybrid retrieval  
+8. Optimization  
+9. Acceleration  
+
+---
+
+# Phase 1 Roadmap
+
+Phase 1 includes:
+
+- Core contracts
+- Memory model
+- Query model
+- Storage model
+- Execution engine
+- Baseline retrieval
+
+---
+
+# Phase 2 Roadmap
+
+Phase 2 includes:
+
+- SIMD optimization
+- Cache optimization
+- Hybrid retrieval optimization
+- External embedding integration
+
+---
+
+# Phase 3 Roadmap
+
+Phase 3 includes:
+
+- GPU acceleration
+- NUMA optimization
+- Internal embedding engine
+- Machine specific tuning
+
+---
+
+# Development Philosophy
+
+Architecture first  
+Implementation second  
+Optimization last  
+
+This ensures:
+
+Clean architecture  
+High performance  
+Long term maintainability  
+
+---
+
+# Final Vision
+
+MemoriaDB becomes:
+
+Hardware aware  
+Multimodal  
+High performance  
+AI native memory database  
+
+MemoriaDB supports:
+
+Vector retrieval  
+Hybrid queries  
+Multimodal memory  
+Append only storage  
+GPU acceleration  
+NUMA awareness  
+Embedding generation  
+
+This completes the MemoriaDB roadmap.
