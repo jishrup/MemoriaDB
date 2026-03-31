@@ -1,4 +1,3 @@
-// src/core/types.hpp
 #pragma once
 
 #include <cstdint>
