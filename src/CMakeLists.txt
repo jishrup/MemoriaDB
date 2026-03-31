@@ -1,11 +1,13 @@
-add_library(memoriadb INTERFACE)
+add_library(memoriadb
+    api/id_generator.cpp
+)
 
 target_include_directories(memoriadb
-    INTERFACE
+    PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 target_compile_features(memoriadb
-    INTERFACE
+    PUBLIC
         cxx_std_17
 )
