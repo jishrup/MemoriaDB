@@ -6,8 +6,8 @@
 #include <string>
 #include <unordered_map>
 
-#include "src/core/modality.hpp"
-#include "src/core/types.hpp"
+#include "core/modality.hpp"
+#include "core/types.hpp"
 
 namespace memoriadb
 {

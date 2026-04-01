@@ -1,5 +1,7 @@
 add_library(memoriadb
     api/id_generator.cpp
+    core/validation.cpp
+    query/query_validation.cpp
 )
 
 target_include_directories(memoriadb
