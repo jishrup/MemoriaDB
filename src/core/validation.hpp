@@ -3,7 +3,6 @@
 #include "core/content_record.hpp"
 #include "core/embedding_record.hpp"
 #include "core/status.hpp"
-#include "query/query_request.hpp"
 
 namespace memoriadb
 {
@@ -11,15 +10,13 @@ namespace core
 {
 
 /**
- * @brief Utility class for validating Phase 1 MemoriaDB contracts.
+ * @brief Utility class for validating Phase 1 core MemoriaDB contracts.
  *
  * Validation is intentionally centralized so that:
  * - write path rejects malformed records early
- * - query path rejects invalid requests early
- * - storage and retrieval code can assume basic invariants hold
+ * - storage code can assume basic invariants hold
  *
- * Phase 1 validation focuses on structural correctness and compatibility checks.
- * More advanced policy validation can be added later without changing callers.
+ * Phase 1 validation focuses on structural correctness for core record types.
  */
 class Validation
 {
@@ -45,32 +42,6 @@ public:
      * @return Status Validation status.
      */
     static Status ValidateEmbeddingRecord(const EmbeddingRecord& record);
-
-    /**
-     * @brief Validates a QueryRequest before execution.
-     *
-     * Checks query vector presence, dimension consistency, embedding space,
-     * top_k, and isolation scope.
-     *
-     * @param request Query request to validate.
-     * @return Status Validation status.
-     */
-    static Status ValidateQueryRequest(const query::QueryRequest& request);
-
-    /**
-     * @brief Validates compatibility between a query and an embedding record.
-     *
-     * Phase 1 retrieval requires explicit compatibility across:
-     * - embedding_space_id
-     * - dimension
-     * - distance_metric
-     *
-     * @param request Query request.
-     * @param record Indexed embedding record.
-     * @return Status Validation status.
-     */
-    static Status ValidateQueryEmbeddingCompatibility(const query::QueryRequest& request,
-                                                      const EmbeddingRecord& record);
 
 private:
     /**
