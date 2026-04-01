@@ -1,4 +1,3 @@
-// src/query/query_result.hpp
 #pragma once
 
 #include <optional>
@@ -6,8 +5,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "src/core/modality.hpp"
-#include "src/core/types.hpp"
+#include "core/modality.hpp"
+#include "core/types.hpp"
 
 namespace memoriadb
 {

@@ -1,9 +1,8 @@
-// src/core/relationship.hpp
 #pragma once
 
 #include <string>
 
-#include "src/core/types.hpp"
+#include "core/types.hpp"
 
 namespace memoriadb
 {

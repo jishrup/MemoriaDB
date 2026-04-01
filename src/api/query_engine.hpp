@@ -1,8 +1,8 @@
 #pragma once
 
-#include "src/core/status.hpp"
-#include "src/query/query_request.hpp"
-#include "src/query/query_result.hpp"
+#include "core/status.hpp"
+#include "query/query_request.hpp"
+#include "query/query_result.hpp"
 
 namespace memoriadb
 {

@@ -6,9 +6,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "src/core/embedding_record.hpp"
-#include "src/core/modality.hpp"
-#include "src/core/types.hpp"
+#include "core/embedding_record.hpp"
+#include "core/modality.hpp"
+#include "core/types.hpp"
 
 namespace memoriadb
 {

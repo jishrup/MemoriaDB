@@ -3,11 +3,11 @@
 #include <optional>
 #include <vector>
 
-#include "src/core/content_record.hpp"
-#include "src/core/embedding_record.hpp"
-#include "src/core/relationship.hpp"
-#include "src/core/status.hpp"
-#include "src/core/types.hpp"
+#include "core/content_record.hpp"
+#include "core/embedding_record.hpp"
+#include "core/relationship.hpp"
+#include "core/status.hpp"
+#include "core/types.hpp"
 
 namespace memoriadb
 {
