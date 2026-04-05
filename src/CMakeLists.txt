@@ -1,7 +1,11 @@
 add_library(memoriadb
     api/id_generator.cpp
+
     core/validation.cpp
+
     query/query_validation.cpp
+    query/vector_scan.cpp 
+    
     storage/append_only_in_memory_content_store.cpp
     storage/append_only_in_memory_embedding_store.cpp
     storage/append_only_in_memory_relationship_store.cpp
