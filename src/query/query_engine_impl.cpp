@@ -54,13 +54,11 @@ api::SearchResult QueryEngineImpl::Search(const QueryRequest& request) const
 
     // Keep only embeddings that are compatible with the query embedding space,
     // dimension, and distance metric.
-    std::vector<core::EmbeddingRecord> compatible_embeddings =
-        FilterCompatibleEmbeddings(request, all_embeddings_result.records);
+    std::vector<core::EmbeddingRecord> compatible_embeddings = FilterCompatibleEmbeddings(request, all_embeddings_result.records);
 
     // Apply temporal filtering using the linked ContentRecord timestamps.
     // Time filtering belongs to logical content, not embedding artifacts.
-    std::vector<core::EmbeddingRecord> time_filtered_embeddings =
-        FilterByTimeRange(request, compatible_embeddings);
+    std::vector<core::EmbeddingRecord> time_filtered_embeddings = FilterByTimeRange(request, compatible_embeddings);
 
     // Exact scan over the filtered candidate set.
     // An empty candidate set is not an error; it simply means no matches.
@@ -77,8 +75,7 @@ api::SearchResult QueryEngineImpl::Search(const QueryRequest& request) const
     // MemoriaDB always returns content-backed results rather than raw vector hits alone.
     for (const VectorScanResult& scan_result : scan_response.results)
     {
-        storage::GetContentRecordResult content_result =
-            content_store_.GetContentRecordById(scan_result.content_id);
+        storage::GetContentRecordResult content_result = content_store_.GetContentRecordById(scan_result.content_id);
 
         // If content cannot be resolved, skip this hit.
         // Phase 1 chooses resilience here so one inconsistent record does not fail the whole query.
@@ -87,8 +84,7 @@ api::SearchResult QueryEngineImpl::Search(const QueryRequest& request) const
             continue;
         }
 
-        storage::GetEmbeddingRecordResult embedding_result =
-            embedding_store_.GetEmbeddingRecordById(scan_result.embedding_id);
+        storage::GetEmbeddingRecordResult embedding_result = embedding_store_.GetEmbeddingRecordById(scan_result.embedding_id);
 
         // If embedding cannot be resolved for optional vector return, skip this hit.
         if (!embedding_result.status.IsOk() || !embedding_result.record.has_value())
