@@ -5,7 +5,8 @@ add_library(memoriadb
 
     query/query_validation.cpp
     query/vector_scan.cpp 
-    
+    query/query_engine_impl.cpp
+
     storage/append_only_in_memory_content_store.cpp
     storage/append_only_in_memory_embedding_store.cpp
     storage/append_only_in_memory_relationship_store.cpp
