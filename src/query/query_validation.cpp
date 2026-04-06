@@ -110,22 +110,19 @@ core::Status QueryValidation::ValidateQueryEmbeddingCompatibility(const QueryReq
     // embedding space mismatch means vectors are not comparable
     if (request.embedding_space_id != record.embedding_space_id)
     {
-        return core::Status(core::StatusCode::InvalidArgument,
-                            "QueryRequest and EmbeddingRecord embedding_space_id do not match.");
+        return core::Status(core::StatusCode::InvalidArgument, "QueryRequest and EmbeddingRecord embedding_space_id do not match.");
     }
 
     // dimension mismatch prevents safe vector operations
     if (request.dimension != record.dimension)
     {
-        return core::Status(core::StatusCode::InvalidArgument,
-                            "QueryRequest and EmbeddingRecord dimension do not match.");
+        return core::Status(core::StatusCode::InvalidArgument, "QueryRequest and EmbeddingRecord dimension do not match.");
     }
 
     // distance metric must match for correct similarity computation
     if (request.distance_metric != record.distance_metric)
     {
-        return core::Status(core::StatusCode::InvalidArgument,
-                            "QueryRequest and EmbeddingRecord distance_metric do not match.");
+        return core::Status(core::StatusCode::InvalidArgument, "QueryRequest and EmbeddingRecord distance_metric do not match.");
     }
 
     // compatibility confirmed
