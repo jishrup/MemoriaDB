@@ -56,6 +56,10 @@ api::SearchResult QueryEngineImpl::Search(const QueryRequest& request) const
     // dimension, and distance metric.
     std::vector<core::EmbeddingRecord> compatible_embeddings = FilterCompatibleEmbeddings(request, all_embeddings_result.records);
 
+    // Apply metadata filtering using ContentRecord metadata associated with each embedding.
+    // Only embeddings whose linked content satisfies all query metadata filters are retained.
+    std::vector<core::EmbeddingRecord> metadata_filtered_embeddings = FilterByMetadata(request, compatible_embeddings);
+
     // Apply temporal filtering using the linked ContentRecord timestamps.
     // Time filtering belongs to logical content, not embedding artifacts.
     std::vector<core::EmbeddingRecord> time_filtered_embeddings = FilterByTimeRange(request, compatible_embeddings);
@@ -293,6 +297,76 @@ void QueryEngineImpl::ApplyRecencyRanking(const QueryRequest& request,
                   // Secondary: recency
                   return a.created_at > b.created_at;
               });
+}
+
+/**
+ * @brief Filters embeddings using metadata from their linked content records.
+ *
+ * Each embedding is resolved to its associated ContentRecord. The content
+ * metadata must satisfy every filter key-value pair present in the request.
+ *
+ * If no metadata filters are present, the input embeddings are returned
+ * unchanged.
+ *
+ * Embeddings whose linked content records cannot be resolved are skipped.
+ *
+ * @param request Query request containing metadata filters.
+ * @param embeddings Compatible embedding candidates.
+ * @return std::vector<core::EmbeddingRecord> Embeddings that satisfy the
+ *         metadata filter constraints.
+ */
+std::vector<core::EmbeddingRecord> QueryEngineImpl::FilterByMetadata(const QueryRequest& request,
+                                                                     const std::vector<core::EmbeddingRecord>& embeddings) const
+{
+    // If there are no metadata filters, return the input unchanged.
+    if (request.filters.empty())
+    {
+        return embeddings;
+    }
+
+    std::vector<core::EmbeddingRecord> filtered_embeddings;
+    filtered_embeddings.reserve(embeddings.size());
+
+    for (const core::EmbeddingRecord& embedding : embeddings)
+    {
+        storage::GetContentRecordResult content_result = content_store_.GetContentRecordById(embedding.content_id);
+
+        // If linked content cannot be resolved, skip this embedding.
+        if (!content_result.status.IsOk() || !content_result.record.has_value())
+        {
+            continue;
+        }
+
+        const core::ContentRecord& content_record = content_result.record.value();
+        bool matches_all_filters = true;
+
+        for (const auto& filter_entry : request.filters)
+        {
+            const auto metadata_iterator = content_record.metadata.find(filter_entry.first);
+
+            // If the metadata key is missing, this record does not match.
+            if (metadata_iterator == content_record.metadata.end())
+            {
+                matches_all_filters = false;
+                break;
+            }
+
+            // If the metadata value differs, this record does not match.
+            if (metadata_iterator->second != filter_entry.second)
+            {
+                matches_all_filters = false;
+                break;
+            }
+        }
+
+        // Keep only embeddings whose linked content satisfies all filters.
+        if (matches_all_filters)
+        {
+            filtered_embeddings.push_back(embedding);
+        }
+    }
+
+    return filtered_embeddings;
 }
 
 }  // namespace query

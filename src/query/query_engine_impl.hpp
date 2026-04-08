@@ -109,6 +109,24 @@ private:
     void ApplyRecencyRanking(const QueryRequest& request,
                              std::vector<QueryResult>& results) const;
 
+    /**
+     * @brief Filters embeddings using metadata from their linked content records.
+     *
+     * This function resolves each embedding to its associated ContentRecord and
+     * checks whether the record metadata satisfies all key-value filters present
+     * in the QueryRequest.
+     *
+     * Embeddings whose linked content records cannot be resolved are skipped.
+     *
+     * @param request Query request containing metadata filters.
+     * @param embeddings Compatible embedding candidates.
+     * @return std::vector<core::EmbeddingRecord> Embeddings whose linked content
+     *         records satisfy the metadata filter constraints.
+     */
+    std::vector<core::EmbeddingRecord> FilterByMetadata(const QueryRequest& request,
+                                                        const std::vector<core::EmbeddingRecord>& embeddings) const;
+                                                        
+
     const storage::ContentStore& content_store_;      // Content storage dependency.
     const storage::EmbeddingStore& embedding_store_;  // Embedding storage dependency.
 };
