@@ -100,6 +100,8 @@ api::SearchResult QueryEngineImpl::Search(const QueryRequest& request) const
         search_result.response.results.push_back(result);
     }
 
+    ApplyRecencyRanking(request, search_result.response.results);
+
     return search_result;
 }
 
@@ -259,6 +261,38 @@ std::vector<core::EmbeddingRecord> QueryEngineImpl::FilterByTimeRange(const Quer
     }
 
     return filtered_embeddings;
+}
+
+/**
+ * @brief Applies recency-aware ranking to search results.
+ *
+ * When prefer_recent is enabled, results are sorted by:
+ * 1) semantic score
+ * 2) recency (created_at)
+ *
+ * This preserves semantic relevance while preferring newer content.
+ */
+void QueryEngineImpl::ApplyRecencyRanking(const QueryRequest& request,
+                                          std::vector<QueryResult>& results) const
+{
+    // If recency preference is not requested, do nothing.
+    if (!request.ranking_options.prefer_recent)
+    {
+        return;
+    }
+
+    std::sort(results.begin(), results.end(),
+              [](const QueryResult& a, const QueryResult& b)
+              {
+                  // Primary: semantic score
+                  if (a.score != b.score)
+                  {
+                      return a.score > b.score;
+                  }
+
+                  // Secondary: recency
+                  return a.created_at > b.created_at;
+              });
 }
 
 }  // namespace query
