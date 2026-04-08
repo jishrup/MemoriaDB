@@ -97,6 +97,18 @@ private:
     std::vector<core::EmbeddingRecord> FilterByTimeRange(const QueryRequest& request,
                                                          const std::vector<core::EmbeddingRecord>& embeddings) const;
 
+    /**
+     * @brief Applies recency-aware ranking to search results.
+     *
+     * When prefer_recent is enabled, newer content is given preference
+     * while preserving semantic ranking quality.
+     *
+     * @param request Query request.
+     * @param results Mutable search results.
+     */
+    void ApplyRecencyRanking(const QueryRequest& request,
+                             std::vector<QueryResult>& results) const;
+
     const storage::ContentStore& content_store_;      // Content storage dependency.
     const storage::EmbeddingStore& embedding_store_;  // Embedding storage dependency.
 };
