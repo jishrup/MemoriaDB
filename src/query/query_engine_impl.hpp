@@ -125,7 +125,26 @@ private:
      */
     std::vector<core::EmbeddingRecord> FilterByMetadata(const QueryRequest& request,
                                                         const std::vector<core::EmbeddingRecord>& embeddings) const;
-                                                        
+
+    /**
+     * @brief Filters embeddings using the modality of their linked content records.
+     *
+     * This function resolves each embedding to its associated ContentRecord and
+     * keeps only those whose modality matches the modality scope specified in the
+     * QueryRequest.
+     *
+     * If no modality scope is specified, the input embeddings are returned unchanged.
+     *
+     * Embeddings whose linked content records cannot be resolved are skipped.
+     *
+     * @param request Query request containing optional modality scope.
+     * @param embeddings Candidate embeddings to filter.
+     * @return std::vector<core::EmbeddingRecord> Embeddings whose linked content
+     *         records match the requested modality scope.
+     */
+    std::vector<core::EmbeddingRecord> FilterByModality(const QueryRequest& request,
+                                                        const std::vector<core::EmbeddingRecord>& embeddings) const;
+
 
     const storage::ContentStore& content_store_;      // Content storage dependency.
     const storage::EmbeddingStore& embedding_store_;  // Embedding storage dependency.
