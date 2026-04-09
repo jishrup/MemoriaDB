@@ -60,9 +60,13 @@ api::SearchResult QueryEngineImpl::Search(const QueryRequest& request) const
     // Only embeddings whose linked content satisfies all query metadata filters are retained.
     std::vector<core::EmbeddingRecord> metadata_filtered_embeddings = FilterByMetadata(request, compatible_embeddings);
 
+    // Apply modality filtering using the modality of the linked ContentRecord.
+    // Only embeddings whose associated content matches the requested modality scope are retained.
+    std::vector<core::EmbeddingRecord> modality_filtered_embeddings = FilterByModality(request, metadata_filtered_embeddings);
+
     // Apply temporal filtering using the linked ContentRecord timestamps.
     // Time filtering belongs to logical content, not embedding artifacts.
-    std::vector<core::EmbeddingRecord> time_filtered_embeddings = FilterByTimeRange(request, compatible_embeddings);
+    std::vector<core::EmbeddingRecord> time_filtered_embeddings = FilterByTimeRange(request, modality_filtered_embeddings);
 
     // Exact scan over the filtered candidate set.
     // An empty candidate set is not an error; it simply means no matches.
@@ -361,6 +365,58 @@ std::vector<core::EmbeddingRecord> QueryEngineImpl::FilterByMetadata(const Query
 
         // Keep only embeddings whose linked content satisfies all filters.
         if (matches_all_filters)
+        {
+            filtered_embeddings.push_back(embedding);
+        }
+    }
+
+    return filtered_embeddings;
+}
+
+/**
+ * @brief Filters embeddings using the modality of their linked content records.
+ *
+ * This function resolves each embedding to its associated ContentRecord and
+ * keeps only those whose modality matches the modality scope specified in the
+ * QueryRequest.
+ *
+ * If no modality scope is specified, the input embeddings are returned unchanged.
+ *
+ * Embeddings whose linked content records cannot be resolved are skipped to
+ * maintain consistency and avoid invalid content references.
+ *
+ * @param request Query request containing optional modality scope.
+ * @param embeddings Candidate embeddings to filter.
+ * @return std::vector<core::EmbeddingRecord> Embeddings whose linked content
+ *         records match the requested modality scope.
+ */
+std::vector<core::EmbeddingRecord> QueryEngineImpl::FilterByModality(const QueryRequest& request,
+                                                                     const std::vector<core::EmbeddingRecord>& embeddings) const
+{
+    // If no modality scope is specified, return the input unchanged.
+    if (!request.modality_scope.has_value())
+    {
+        return embeddings;
+    }
+
+    std::vector<core::EmbeddingRecord> filtered_embeddings;
+    filtered_embeddings.reserve(embeddings.size());
+
+    for (const core::EmbeddingRecord& embedding : embeddings)
+    {
+        storage::GetContentRecordResult content_result = content_store_.GetContentRecordById(embedding.content_id);
+
+        // If the linked content record cannot be resolved, skip this embedding.
+        // Modality filtering depends on ContentRecord information.
+        if (!content_result.status.IsOk() || !content_result.record.has_value())
+        {
+            continue;
+        }
+
+        const core::ContentRecord& content_record = content_result.record.value();
+
+        // Keep only embeddings whose linked content matches the requested modality.
+        if (content_record.modality == request.modality_scope.value())
         {
             filtered_embeddings.push_back(embedding);
         }
