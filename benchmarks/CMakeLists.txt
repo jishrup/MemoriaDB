@@ -9,17 +9,32 @@ FetchContent_Declare(
 set(BENCHMARK_ENABLE_TESTING OFF)
 FetchContent_MakeAvailable(googlebenchmark)
 
-add_executable(memoriadb_benchmarks
+add_executable(vector_scan_benchmark
     vector_scan_benchmark.cpp
 )
 
-target_link_libraries(memoriadb_benchmarks
+target_link_libraries(vector_scan_benchmark
     PRIVATE
         memoriadb
         benchmark::benchmark
 )
 
-target_include_directories(memoriadb_benchmarks
+target_include_directories(vector_scan_benchmark
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+)
+
+add_executable(query_engine_benchmark
+    query_engine_benchmark.cpp
+)
+
+target_link_libraries(query_engine_benchmark
+    PRIVATE
+        memoriadb
+        benchmark::benchmark
+)
+
+target_include_directories(query_engine_benchmark
     PRIVATE
         ${CMAKE_SOURCE_DIR}/src
 )
