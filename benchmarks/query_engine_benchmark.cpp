@@ -73,27 +73,19 @@ void PopulateStores(memoriadb::storage::AppendOnlyInMemoryContentStore& content_
         content_record.user_id = "user_1";
         content_record.session_id = "session_1";
         content_record.external_object_id = "content_" + std::to_string(record_index + 1);
-        content_record.modality =
-            (record_index % 2 == 0)
-                ? memoriadb::core::Modality::Text
-                : memoriadb::core::Modality::Document;
+        content_record.modality = (record_index % 2 == 0) ? memoriadb::core::Modality::Text : memoriadb::core::Modality::Document;
         content_record.raw_text = "Synthetic content record " + std::to_string(record_index + 1);
-        content_record.metadata["project"] =
-            (record_index % 2 == 0) ? "memoriadb" : "other_project";
-        content_record.metadata["type"] =
-            (record_index % 3 == 0) ? "design" : "notes";
-        content_record.created_at =
-            static_cast<memoriadb::core::Timestamp>(1000 + record_index);
+        content_record.metadata["project"] = (record_index % 2 == 0) ? "memoriadb" : "other_project";
+        content_record.metadata["type"] = (record_index % 3 == 0) ? "design" : "notes";
+        content_record.created_at =  static_cast<memoriadb::core::Timestamp>(1000 + record_index);
         content_record.updated_at = content_record.created_at;
         content_record.version_number = 1;
 
-        memoriadb::core::Status content_status =
-            content_store.AppendContentRecord(content_record);
+        memoriadb::core::Status content_status = content_store.AppendContentRecord(content_record);
         benchmark::DoNotOptimize(content_status);
 
         memoriadb::core::EmbeddingRecord embedding_record;
-        embedding_record.embedding_id =
-            static_cast<memoriadb::core::EmbeddingId>(record_index + 1);
+        embedding_record.embedding_id = static_cast<memoriadb::core::EmbeddingId>(record_index + 1);
         embedding_record.content_id = content_record.content_id;
         embedding_record.embedding_space_id = "test_space";
         embedding_record.embedding_model = "test_model";
@@ -104,8 +96,7 @@ void PopulateStores(memoriadb::storage::AppendOnlyInMemoryContentStore& content_
         embedding_record.vector = MakeEmbeddingVector(dimension, record_index);
         embedding_record.created_at = content_record.created_at;
 
-        memoriadb::core::Status embedding_status =
-            embedding_store.AppendEmbeddingRecord(embedding_record);
+        memoriadb::core::Status embedding_status = embedding_store.AppendEmbeddingRecord(embedding_record);
         benchmark::DoNotOptimize(embedding_status);
     }
 }
