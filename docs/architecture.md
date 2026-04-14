@@ -83,7 +83,6 @@ Results
 - External embedding input
 - Basic planner and executor path
 - Exact retrieval over stored embeddings
-- Append only persistence model
 
 ## Phase 2
 
@@ -815,23 +814,35 @@ QueryResult
 
 ## Phase 1
 
-- Append only storage engine
-- Basic memory layout
-- Active write path and immutable persisted data layout
-- Exact retrieval over stored embeddings
+- Append only logical storage model
+- In memory append only reference implementation
+- No durable storage yet
+- Baseline retrieval implementation
+
+## Phase 1.5
+
+- Durable append only file storage
+- Segment based disk layout
+- Startup reload path
+- Content persistence
+- Embedding persistence
+- Relationship persistence
+- No compaction yet
 
 ## Phase 2
 
 - Cache aware layout
 - SIMD friendly vector layout
-- Better compaction behavior
-- Better hot and cold separation
+- Basic compaction and segment merge
+- Old version retention and pruning policies
+- Better hot and cold data separation
 
 ## Phase 3
 
 - NUMA aware layout
 - Machine tuned storage parameters
-- Mature single node storage engine for advanced hardware
+- Advanced compaction and lifecycle management
+- Hardware aware storage scheduling
 
 ---
 

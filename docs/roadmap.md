@@ -221,6 +221,27 @@ Hybrid retrieval system.
 
 ---
 
+# Milestone 7.5 — Durable Storage (Phase 1.5)
+
+## Goals
+
+Introduce append only file storage.
+
+## Planned Items
+
+Append only file storage  
+Segment format  
+Startup reload  
+Content persistence  
+Embedding persistence  
+Relationship persistence  
+
+## Outcome
+
+Persistent MemoriaDB storage engine
+
+---
+
 # Milestone 8 — Hardware Optimization Phase 2
 
 ## Goals
