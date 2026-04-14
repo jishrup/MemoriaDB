@@ -13,7 +13,11 @@ Phase 1 of MemoriaDB establishes:
 - Hybrid filtering pipeline
 - End-to-end query execution engine
 
-This document captures the **baseline performance metrics** for Phase 1.
+Phase 1 establishes an in memory append only baseline.
+
+Durable append only file storage is introduced in Phase 1.5.
+
+These results represent the **baseline before persistence** and **hardware aware optimization** for Phase 1.
 
 These benchmarks will serve as the reference point for:
 

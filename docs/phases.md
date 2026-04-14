@@ -158,6 +158,65 @@ At the end of Phase 1 MemoriaDB will be:
 
 ---
 
+# Phase 1.5 — Durable Append Only Storage
+
+## Goal
+
+Introduce persistent append only file storage without changing logical architecture.
+
+Phase 1.5 converts the in memory reference implementation into a real database storage engine.
+
+---
+
+## Phase 1.5 Core Objectives
+
+- Append only file storage
+- Segment based disk layout
+- Startup reload path
+- Content persistence
+- Embedding persistence
+- Relationship persistence
+
+---
+
+## Phase 1.5 Features
+
+### Storage
+
+- Append only file segments
+- Content segments
+- Embedding segments
+- Relationship segments
+
+### Persistence
+
+- Restart safe storage
+- Load from disk at startup
+- Basic segment lifecycle
+
+---
+
+## Phase 1.5 Non Goals
+
+- Compaction
+- Compression
+- SIMD optimization
+- GPU acceleration
+- NUMA optimization
+
+---
+
+## Phase 1.5 Outcome
+
+At the end of Phase 1.5 MemoriaDB will be:
+
+- Persistent
+- Append only file database
+- Restart safe
+- Ready for performance optimization
+
+---
+
 # Phase 2 — Hardware Aware Optimization
 
 ## Goal
@@ -170,11 +229,13 @@ Phase 2 improves CPU performance without changing the logical model.
 
 ## Phase 2 Core Objectives
 
-- SIMD vector computation  
-- Cache aware data layout  
-- Better batching  
-- Better scheduling  
-- Faster retrieval  
+- SIMD vector computation
+- Cache aware data layout
+- Better batching
+- Better scheduling
+- Faster retrieval
+- Basic compaction and segment merge
+- Version pruning and retention policies
 
 ---
 
@@ -377,6 +438,10 @@ These evolve:
 ## Phase 1
 
 Functional architecture and working system
+
+# Phase 1.5
+ 
+Durable Append Only Storage
 
 ## Phase 2
 

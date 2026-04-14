@@ -10,6 +10,14 @@ MemoriaDB uses an append only storage architecture designed for:
 - Hardware aware layout
 - Efficient vector retrieval
 
+Phase 1 introduces an in memory append only reference implementation.
+
+Phase 1.5 introduces durable append only file storage using segment based layout.
+
+Phase 2 introduces compaction, segment merging, and cache aware layout optimizations.
+
+Phase 3 introduces advanced lifecycle management and hardware aware storage execution.
+
 The storage system is designed to evolve across phases while keeping logical contracts stable.
 
 ---
@@ -195,8 +203,9 @@ Relationship Segment
 
 ## Phase 1 Goals
 
-- Append only storage
-- Segment based storage
+- Append only in-memory storage
+- Logical segment abstraction
+- Exact vector scan
 - Flat vector search
 - Basic metadata filtering
 
