@@ -382,6 +382,21 @@ text = use index
 - Policy driven retention and version aging
 - Scalable version management within the single node system
 
+## Transaction Readiness
+
+MemoriaDB uses append-only versioning as the foundation for future transactional behavior.
+
+Phase 1 supports versioned updates through append-only records.
+
+Future phases may introduce:
+
+- Transaction timestamps
+- Version visibility rules
+- Snapshot isolation
+- Concurrent update handling
+
+This design ensures that MemoriaDB can evolve toward MVCC-style transactional systems without changing its core storage model.
+
 ---
 
 # Embedding Space Model
