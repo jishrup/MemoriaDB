@@ -327,6 +327,21 @@ New version = new record.
 
 Old version retained.
 
+## Transaction Compatibility
+
+MemoriaDB’s append-only storage model is compatible with transactional versioning.
+
+Phase 1.5 supports versioned updates through append-only writes.
+
+Full transactional semantics such as MVCC and snapshot isolation are not implemented in Phase 1.5 but are supported by design.
+
+Future phases may introduce:
+
+- Version visibility rules
+- Transaction timestamps
+- Isolation guarantees
+- Concurrent write handling
+
 ---
 
 # Storage Lifecycle
