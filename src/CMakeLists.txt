@@ -10,6 +10,7 @@ add_library(memoriadb
     storage/append_only_in_memory_content_store.cpp
     storage/append_only_in_memory_embedding_store.cpp
     storage/append_only_in_memory_relationship_store.cpp
+    storage/file_format.cpp
 )
 
 target_include_directories(memoriadb

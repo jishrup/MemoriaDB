@@ -1,11 +1,18 @@
 cmake_minimum_required(VERSION 3.16)
+
 project(MemoriaDB LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+option(MEMORIADB_BUILD_TESTS "Build MemoriaDB tests" OFF)
+option(MEMORIADB_BUILD_BENCHMARKS "Build MemoriaDB benchmarks" OFF)
 
 enable_testing()
 
 add_subdirectory(src)
-add_subdirectory(tests)
-add_subdirectory(benchmarks) 
+
+if(MEMORIADB_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()
+
+if(MEMORIADB_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
+endif()
