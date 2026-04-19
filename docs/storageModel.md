@@ -2,40 +2,41 @@
 
 ## Overview
 
-MemoriaDB uses an append only storage architecture designed for:
+MemoriaDB uses an append-only storage architecture designed for:
 
 - Fast writes
 - Versioning support
 - High throughput ingestion
-- Hardware aware layout
+- Hardware-aware layout
 - Efficient vector retrieval
 
-Phase 1 introduces an in memory append only reference implementation.
+Phase 1 introduced an in-memory append-only reference implementation.
 
-Phase 1.5 introduces durable append only file storage using segment based layout.
+Phase 1.5 introduces durable append-only file storage using a segment-based layout with tenant-level physical partitioning.
 
-Phase 2 introduces compaction, segment merging, and cache aware layout optimizations.
+Phase 2 introduces compaction, segment merging, and cache-aware layout optimizations.
 
-Phase 3 introduces advanced lifecycle management and hardware aware storage execution.
+Phase 3 introduces advanced lifecycle management and hardware-aware storage execution.
 
 The storage system is designed to evolve across phases while keeping logical contracts stable.
 
 ---
 
-# Storage Design Principles
+## Storage Design Principles
 
 MemoriaDB storage follows these principles:
 
-Append only writes  
-Immutable segments  
-Sequential disk access  
-Cache friendly layout  
-Separation of logical and physical layout  
-Hardware aware storage evolution  
+- Append-only writes
+- Immutable segments
+- Sequential disk access
+- Logical and physical separation
+- Tenant-level physical isolation
+- Config-driven storage behavior
+- Hardware-aware storage evolution
 
 ---
 
-# Storage Components
+## Storage Components
 
 MemoriaDB storage consists of:
 
@@ -47,11 +48,72 @@ MemoriaDB storage consists of:
 
 ---
 
-# Content Store
+## Storage Isolation Model
+
+### Physical Isolation
+
+Phase 1.5 locks tenant-level physical isolation.
+
+Data is physically partitioned by tenant.
+
+Example directory layout:
+
+    data/
+      tenant_<tenant_id>/
+        content_segment_000001.mem
+        embedding_segment_000001.mem
+        relationship_segment_000001.mem
+
+This ensures that one tenant’s persistent data does not share segment files with another tenant.
+
+### Logical Isolation
+
+Within each tenant partition, the following remain logical isolation dimensions:
+
+- app_id
+- agent_id
+- user_id
+- session_id
+
+This means:
+
+- tenant isolation is physical
+- app / agent / user / session isolation remains logical within tenant
+
+This is the locked Phase 1.5 design.
+
+---
+
+## Storage Configuration
+
+Storage behavior is configurable from the beginning.
+
+A file-backed store is expected to use a configuration object similar to:
+
+    FileStoreConfig
+    {
+        max_segment_size_bytes
+        write_buffer_size_bytes
+        flush_on_append
+        fsync_on_append
+    }
+
+Recommended Phase 1.5 defaults:
+
+- max_segment_size_bytes = 64 MB
+- write_buffer_size_bytes = 64 KB
+- flush_on_append = true
+- fsync_on_append = false
+
+This allows the storage system to be tuned without changing architecture or interfaces.
+
+---
+
+## Content Store
 
 The content store holds ContentRecord data.
 
-## Stored Data
+### Stored Data
 
 - ContentRecord
 - Text content
@@ -60,57 +122,59 @@ The content store holds ContentRecord data.
 - Provenance
 - Blob references
 
-## Storage Structure
+### Storage Structure
 
-```
-ContentSegment
-{
-    segment_id
-    records[]
-    created_at
-}
-```
+A content segment contains serialized ContentRecord entries.
 
-Content segments are append only.
+Conceptually:
 
-New content is appended to active segment.
+    ContentSegment
+    {
+        segment_id
+        records[]
+        created_at
+    }
 
-When segment reaches threshold:
+Content segments are append-only.
 
-- Segment becomes immutable
-- New segment is created
+New content is appended to the active segment.
+
+When a segment reaches the configured size threshold:
+
+- the segment becomes immutable
+- a new active segment is created
 
 ---
 
-# Embedding Store
+## Embedding Store
 
 Embedding store holds vector embeddings.
 
-## Stored Data
+### Stored Data
 
 - EmbeddingRecord
 - Vectors
 - Embedding metadata
 - Content references
 
-## Storage Structure
+### Storage Structure
 
-```
-EmbeddingSegment
-{
-    segment_id
-    vectors[]
-    metadata[]
-}
-```
+Conceptually:
 
-Embedding segments are append only.
+    EmbeddingSegment
+    {
+        segment_id
+        vectors[]
+        metadata[]
+    }
 
-New embeddings appended sequentially.
+Embedding segments are append-only.
+
+New embeddings are appended sequentially.
 
 ---
 
-# Metadata Store
+## Metadata Store
 
 Metadata store holds structured attributes.
 
@@ -123,217 +187,250 @@ Examples:
 
 Metadata may be stored:
 
-- Inline
-- Separate metadata index
+- Inline with content
+- Through separate metadata indexing in later phases
+
+Phase 1 and Phase 1.5 keep metadata handling simple and functional.
 
 ---
 
-# Relationship Store
+## Relationship Store
 
 Stores relationships between content.
 
-## Structure
+Conceptually:
 
-```
-RelationshipSegment
-{
-    relationships[]
-}
-```
+    RelationshipSegment
+    {
+        relationships[]
+    }
 
-Relationships are append only.
+Relationships are append-only.
 
 ---
 
-# Index Store
+## Index Store
 
 Indexes accelerate retrieval.
 
-Phase 1 indexes:
+Phase 1 and Phase 1.5 primarily rely on rebuilt in-memory indexes.
 
-- Vector index
-- Metadata index
-- Temporal index
+Examples:
 
-Later indexes:
+- content_id lookup
+- embedding_id lookup
+- content-to-embeddings map
+- latest external object mapping
+- relationship source map
+- relationship target map
 
-- Graph index
-- Hybrid index
+Later indexes may include:
 
----
-
-# Append Only Architecture
-
-Append only storage provides:
-
-Fast writes  
-Sequential disk access  
-Versioning support  
-Crash safety  
-Simple concurrency  
+- graph index
+- hybrid index
+- ANN/vector index
+- advanced metadata index
 
 ---
 
-# Segment Model
+## Append-Only Architecture
 
-MemoriaDB uses segment based storage.
+Append-only storage provides:
+
+- Fast writes
+- Sequential disk access
+- Versioning support
+- Crash safety
+- Simple concurrency model
+- Future compaction compatibility
+
+MemoriaDB does not overwrite stored records in place.
+
+New versions are appended as new records.
+
+---
+
+## Segment Model
+
+MemoriaDB uses segment-based storage.
 
 Segment lifecycle:
 
-Active Segment  
-↓  
-Full  
-↓  
-Immutable Segment  
-↓  
-Compaction  
+- Active Segment
+- Full Segment
+- Immutable Segment
+- Compaction in later phases
+
+Phase 1.5 includes:
+
+- Active writable segment
+- Immutable sealed segments
+- Startup scan and rebuild
+
+Phase 1.5 does not include compaction.
 
 ---
 
-# Segment Types
+## Segment Types
 
-Content Segment  
-Embedding Segment  
-Metadata Segment  
-Relationship Segment  
+- Content Segment
+- Embedding Segment
+- Metadata representation inline for now
+- Relationship Segment
 
 ---
 
-# Phase 1 Storage Design
+## Phase 1 Storage Design
 
-## Phase 1 Goals
+### Phase 1 Goals
 
-- Append only in-memory storage
+- Append-only in-memory storage
 - Logical segment abstraction
 - Exact vector scan
 - Flat vector search
 - Basic metadata filtering
 
-## Phase 1 Storage Structure
+### Phase 1 Storage Structure
 
-Active content segment  
-Active embedding segment  
-Immutable segments  
+Phase 1 is not durable storage.
+
+It provides:
+
+- append-only in-memory content storage
+- append-only in-memory embedding storage
+- append-only in-memory relationship storage
+- exact retrieval baseline
 
 ---
 
-# Phase 2 Storage Optimization
+## Phase 1.5 Storage Design
 
-Phase 2 introduces:
+### Phase 1.5 Goals
 
-- Cache aware layout
-- SIMD friendly vector layout
-- Compaction
+- Durable append-only file storage
+- Tenant-level physical partitioning
+- Buffered append writes
+- Startup rebuild of in-memory indexes
+- Restart-safe persistence
+
+### Phase 1.5 Storage Structure
+
+For each tenant:
+
+- active content segment
+- active embedding segment
+- active relationship segment
+- immutable older segments
+
+Segments rotate based on size threshold, not entry count.
+
+---
+
+## Write Model
+
+Write flow:
+
+- Validate request
+- Serialize record
+- Append to in-memory write buffer
+- Flush based on config
+- Update in-memory indexes
+- Return success
+
+Phase 1.5 uses buffered append writes.
+
+This minimizes tiny writes and keeps the write path efficient.
+
+---
+
+## Read Model
+
+Read flow:
+
+- Query enters system
+- In-memory indexes identify candidates
+- Required data is resolved from memory or file-backed state
+- File reads rely on OS page cache
+- Results are returned
+
+Phase 1.5 does not introduce a custom buffer pool or page replacement policy.
+
+Read buffering is delegated to the operating system page cache.
+
+This is the locked Phase 1.5 policy.
+
+---
+
+## Buffering Policy
+
+### Write Buffering
+
+Phase 1.5 uses buffered append writes.
+
+This means:
+
+- individual records are serialized
+- bytes are appended to a write buffer
+- the buffer is flushed according to configuration
+
+This reduces small syscall-heavy write behavior.
+
+### Read Buffering
+
+Phase 1.5 relies on OS page cache for file-backed reads.
+
+No custom buffer replacement policy is introduced yet.
+
+This keeps the persistent baseline simple and avoids premature buffer-manager complexity.
+
+Future phases may introduce a dedicated buffer manager if needed.
+
+---
+
+## Compaction Model
+
+Phase 1:
+
+- No compaction required
+
+Phase 1.5:
+
+- No compaction yet
+- Old versions remain on disk
+- Sealed segments accumulate
+
+Phase 2:
+
+- Basic compaction
 - Segment merging
+- Stale version removal
+- Retention and pruning policies
 
-## Phase 2 Improvements
+Phase 3:
 
-- Reduced memory overhead
-- Faster scan
-- Better locality
-
----
-
-# Phase 3 Storage Optimization
-
-Phase 3 introduces:
-
-- NUMA aware layout
-- Machine specific tuning
-- GPU aware vector storage
+- Advanced compaction
+- Lifecycle-aware cleanup
+- Hardware-aware scheduling
 
 ---
 
-# Memory Layout
+## Storage Versioning
 
-Vector layout:
+Append-only storage naturally supports versioning.
 
-```
-[vector1]
-[vector2]
-[vector3]
-...
-```
+New version = new record
 
-Phase 2 layout:
+Old version retained
 
-Cache aligned vectors
+Updates create new records rather than overwriting previous ones.
 
-SIMD friendly layout
-
----
-
-# Storage Write Path
-
-Write Flow
-
-Write request  
-↓  
-Append to active segment  
-↓  
-Update indexes  
-↓  
-Return success  
-
----
-
-# Storage Read Path
-
-Read Flow
-
-Query  
-↓  
-Find candidate segments  
-↓  
-Scan vectors  
-↓  
-Return candidates  
-
----
-
-# Compaction Model
-
-Phase 1
-
-No compaction required
-
-Phase 2
-
-Basic compaction
-
-Phase 3
-
-Advanced compaction
-
----
-
-# Storage Isolation
-
-Storage supports:
-
-Tenant isolation  
-Agent isolation  
-User isolation  
-
-Isolation fields stored per record.
-
----
-
-# Storage Versioning
-
-Append only naturally supports versioning.
-
-New version = new record.
-
-Old version retained.
-
-## Transaction Compatibility
+### Transaction Compatibility
 
 MemoriaDB’s append-only storage model is compatible with transactional versioning.
 
 Phase 1.5 supports versioned updates through append-only writes.
 
-Full transactional semantics such as MVCC and snapshot isolation are not implemented in Phase 1.5 but are supported by design.
+Full transactional semantics such as MVCC and snapshot isolation are not implemented in Phase 1.5, but the design remains compatible with future extensions.
 
 Future phases may introduce:
 
@@ -344,45 +441,55 @@ Future phases may introduce:
 
 ---
 
-# Storage Lifecycle
+## Storage Lifecycle
 
 Active Segment  
-↓  
-Immutable Segment  
-↓  
-Compaction  
-↓  
-Archive  
+→ Immutable Segment  
+→ Compaction  
+→ Archive
+
+Only the first two stages are active in Phase 1.5.
 
 ---
 
-# Hardware Aware Storage
+## Hardware-Aware Storage
 
-Phase 1
+Phase 1:
 
-Sequential writes  
-Basic locality  
+- Basic locality awareness
+- In-memory baseline
 
-Phase 2
+Phase 1.5:
 
-Cache friendly layout  
-SIMD layout  
+- Sequential append writes
+- Buffered write path
+- OS page cache read path
+- Config-driven segment sizing
 
-Phase 3
+Phase 2:
 
-NUMA placement  
-Machine tuning  
+- Cache-friendly layout
+- SIMD-friendly vector layout
+- Better scan locality
+
+Phase 3:
+
+- NUMA-aware placement
+- Machine-specific tuning
+- GPU-aware storage optimizations
 
 ---
 
-# Storage Summary
+## Storage Summary
 
 MemoriaDB storage is:
 
-Append only  
-Segment based  
-Hardware aware  
-Version friendly  
-Multimodal ready  
+- Append-only
+- Segment-based
+- Tenant-isolated
+- Config-driven
+- Version-friendly
+- Hardware-aware
+- Multimodal-ready
 
 Storage evolves across phases while logical contracts remain stable.
