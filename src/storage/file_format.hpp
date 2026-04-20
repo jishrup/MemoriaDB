@@ -42,13 +42,13 @@ enum class RecordType : std::uint32_t
  */
 struct FileHeader
 {
-    std::array<char, 8> magic_number;      // Magic identifier for MemoriaDB segment files.
-    std::uint32_t format_version {1};      // Physical on-disk format version.
+    std::array<char, 8> magic_number;                 // Magic identifier for MemoriaDB segment files.
+    std::uint32_t format_version {1};                 // Physical on-disk format version.
     SegmentType segment_type {SegmentType::Content};  // Type of segment stored in this file.
-    std::uint64_t segment_id {0};          // Monotonic segment identifier.
-    std::uint64_t created_at {0};          // Segment creation timestamp.
-    std::uint32_t header_size {0};         // Size of FileHeader in bytes.
-    std::uint32_t reserved {0};            // Reserved for future use.
+    std::uint64_t segment_id {0};                     // Monotonic segment identifier.
+    std::uint64_t created_at {0};                     // Segment creation timestamp.
+    std::uint32_t header_size {0};                    // Size of FileHeader in bytes.
+    std::uint32_t reserved {0};                       // Reserved for future use.
 };
 
 /**

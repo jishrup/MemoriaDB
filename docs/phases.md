@@ -292,6 +292,14 @@ Features:
 
 ---
 
+### Versioning and Lifecycle
+
+- Version pruning policies
+- Compaction-aware version cleanup
+- Foundation for transaction-aware version visibility
+
+---
+
 ## Phase 2 Hardware Awareness
 
 - SIMD instructions  
