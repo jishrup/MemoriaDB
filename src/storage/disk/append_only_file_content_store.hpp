@@ -11,7 +11,7 @@
 
 #include "core/content_record.hpp"
 #include "storage/common/content_store.hpp"
-#include "storage/common/file_store_config.hpp"
+#include "storage/disk/file_store_config.hpp"
 
 namespace memoriadb
 {
