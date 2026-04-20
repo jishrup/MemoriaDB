@@ -1,4 +1,4 @@
-#include "storage/common/file_format.hpp"
+#include "storage/disk/file_format.hpp"
 
 #include <cstring>
 

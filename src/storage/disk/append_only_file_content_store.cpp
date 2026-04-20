@@ -16,7 +16,7 @@
 #include <unistd.h>
 
 #include "core/validation.hpp"
-#include "storage/common/file_format.hpp"
+#include "storage/disk/file_format.hpp"
 
 namespace memoriadb
 {

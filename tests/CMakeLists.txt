@@ -9,7 +9,8 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 add_executable(memoriadb_tests
-    smoke_query_engine_test.cpp
+    memory/smoke_query_engine_test.cpp
+    disk/smoke_file_content_store_test.cpp
 )
 
 target_link_libraries(memoriadb_tests
