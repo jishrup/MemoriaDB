@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "core/embedding_record.hpp"
-#include "storage/embedding_store.hpp"
+#include "storage/common/embedding_store.hpp"
 
 namespace memoriadb
 {

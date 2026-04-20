@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "query/query_engine_impl.hpp"
-#include "storage/append_only_in_memory_content_store.hpp"
-#include "storage/append_only_in_memory_embedding_store.hpp"
+#include "storage/memory/append_only_in_memory_content_store.hpp"
+#include "storage/memory/append_only_in_memory_embedding_store.hpp"
 
 using namespace memoriadb;
 

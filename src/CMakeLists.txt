@@ -7,10 +7,11 @@ add_library(memoriadb
     query/vector_scan.cpp 
     query/query_engine_impl.cpp
 
-    storage/append_only_in_memory_content_store.cpp
-    storage/append_only_in_memory_embedding_store.cpp
-    storage/append_only_in_memory_relationship_store.cpp
-    storage/file_format.cpp
+    storage/common/file_format.cpp
+    storage/disk/append_only_file_content_store.cpp
+    storage/memory/append_only_in_memory_content_store.cpp
+    storage/memory/append_only_in_memory_embedding_store.cpp
+    storage/memory/append_only_in_memory_relationship_store.cpp
 )
 
 target_include_directories(memoriadb

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "core/content_record.hpp"
-#include "storage/content_store.hpp"
+#include "storage/common/content_store.hpp"
 
 namespace memoriadb
 {
