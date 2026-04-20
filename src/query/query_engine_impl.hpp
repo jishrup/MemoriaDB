@@ -3,8 +3,8 @@
 #include "vector_scan.hpp"
 
 #include "api/query_engine.hpp"
-#include "storage/content_store.hpp"
-#include "storage/embedding_store.hpp"
+#include "storage/common/content_store.hpp"
+#include "storage/common/embedding_store.hpp"
 
 namespace memoriadb
 {

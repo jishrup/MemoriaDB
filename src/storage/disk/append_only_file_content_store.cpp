@@ -1,4 +1,4 @@
-#include "storage/append_only_file_content_store.hpp"
+#include "storage/disk/append_only_file_content_store.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -16,7 +16,7 @@
 #include <unistd.h>
 
 #include "core/validation.hpp"
-#include "storage/file_format.hpp"
+#include "storage/common/file_format.hpp"
 
 namespace memoriadb
 {

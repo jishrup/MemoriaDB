@@ -1,4 +1,4 @@
-#include "storage/append_only_in_memory_relationship_store.hpp"
+#include "storage/memory/append_only_in_memory_relationship_store.hpp"
 
 namespace memoriadb
 {

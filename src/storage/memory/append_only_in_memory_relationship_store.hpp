@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "core/relationship.hpp"
-#include "storage/relationship_store.hpp"
+#include "storage/common/relationship_store.hpp"
 
 namespace memoriadb
 {

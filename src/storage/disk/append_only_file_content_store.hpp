@@ -10,8 +10,8 @@
 #include <vector>
 
 #include "core/content_record.hpp"
-#include "storage/content_store.hpp"
-#include "storage/file_store_config.hpp"
+#include "storage/common/content_store.hpp"
+#include "storage/common/file_store_config.hpp"
 
 namespace memoriadb
 {
