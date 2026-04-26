@@ -12,6 +12,7 @@
 #include "core/content_record.hpp"
 #include "storage/common/content_store.hpp"
 #include "storage/disk/file_store_config.hpp"
+#include "storage/disk/segment_write_buffer.hpp"
 
 namespace memoriadb
 {
@@ -50,6 +51,11 @@ public:
      * @param config File store configuration.
      */
     AppendOnlyFileContentStore(const core::TenantId& tenant_id, const FileStoreConfig& config);
+
+    /*
+    * Destructor
+    */
+    ~AppendOnlyFileContentStore() override;
 
     /**
      * @brief Appends a new content record.
@@ -233,6 +239,7 @@ private:
 
     std::unordered_map<core::ContentId, core::ContentRecord> records_by_id_;  // In-memory content lookup.
     std::unordered_map<std::string, core::ContentId> latest_external_lookup_; // Latest scoped external object mapping.
+    SegmentWriteBuffer write_buffer_;                                         // Buffers serialized record entries before writing to the active segment.
 };
 
 }  // namespace storage

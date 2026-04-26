@@ -191,13 +191,27 @@ AppendOnlyFileContentStore::AppendOnlyFileContentStore(const core::TenantId& ten
                                                         active_segment_size_bytes_(0),
                                                         active_output_stream_(),
                                                         records_by_id_(),
-                                                        latest_external_lookup_()
+                                                        latest_external_lookup_(),
+                                                        write_buffer_(config.write_buffer_size_bytes)
 {
     // Constructor intentionally avoids throwing. Initialization is performed
     // best-effort here, and operational methods return Status on failures.
     InitializeDirectory();
     LoadExistingSegments();
     OpenOrCreateActiveSegment();
+}
+
+/** 
+* @brief Flushes the active write buffer
+*/
+AppendOnlyFileContentStore::~AppendOnlyFileContentStore()
+{
+    if (active_output_stream_.is_open())
+    {
+        write_buffer_.Flush(active_output_stream_);
+        active_output_stream_.flush();
+        active_output_stream_.close();
+    }
 }
 
 /**
@@ -448,7 +462,14 @@ core::Status AppendOnlyFileContentStore::SealAndRotateSegment()
 {
     if (active_output_stream_.is_open())
     {
-        active_output_stream_.flush();
+        // Flush buffered data first (critical for correctness)
+        core::Status flush_status = FlushAccordingToConfig();
+
+        if (!flush_status.IsOk())
+        {
+            return flush_status;
+        }
+
         active_output_stream_.close();
     }
 
@@ -653,13 +674,21 @@ core::Status AppendOnlyFileContentStore::LoadSegment(const std::filesystem::path
 }
 
 /**
- * @brief Appends one serialized record entry to the active content segment.
+ * @brief Appends one serialized record entry to the active content segment using buffered writes.
+ *
+ * Phase 1.5 change:
+ * - Record entries are first serialized into memory
+ * - Then appended to a write buffer
+ * - Buffer flushes based on configured threshold
+ *
+ * This reduces small I/O writes and aligns with real storage system behavior.
  *
  * @param record Content record to append.
  * @return core::Status Append status.
  */
 core::Status AppendOnlyFileContentStore::AppendRecordToActiveSegment(const core::ContentRecord& record)
 {
+    // Step 1: Serialize payload
     std::vector<std::uint8_t> payload;
     core::Status serialization_status = SerializeContentRecord(record, payload);
 
@@ -668,17 +697,34 @@ core::Status AppendOnlyFileContentStore::AppendRecordToActiveSegment(const core:
         return serialization_status;
     }
 
+    // Step 2: Create record header
     const RecordHeader record_header = FileFormat::CreateRecordHeader(RecordType::Content, payload);
 
-    const std::uint64_t total_bytes_to_append =  static_cast<std::uint64_t>(sizeof(RecordType)) +
-                                                 static_cast<std::uint64_t>(sizeof(std::uint32_t)) +
-                                                 static_cast<std::uint64_t>(sizeof(std::uint64_t)) +
-                                                 static_cast<std::uint64_t>(sizeof(std::uint32_t)) +
-                                                 static_cast<std::uint64_t>(sizeof(std::uint32_t)) +
-                                                 static_cast<std::uint64_t>(payload.size());
+    // Step 3: Serialize full record entry into memory
+    std::ostringstream record_output(std::ios::binary);
 
-    if (ShouldRotateSegment(total_bytes_to_append))
+    if (!FileFormat::WriteRecordHeader(record_output, record_header) || !FileFormat::WritePayload(record_output, payload))
     {
+        return core::Status(core::StatusCode::InternalError, "Failed to serialize content record entry.");
+    }
+
+    const std::string record_bytes_string = record_output.str();
+
+    const std::vector<std::uint8_t> record_entry_bytes(record_bytes_string.begin(), record_bytes_string.end());
+
+    const std::uint64_t record_size = static_cast<std::uint64_t>(record_entry_bytes.size());
+
+    // Step 4: Segment rotation check
+    if (ShouldRotateSegment(record_size))
+    {
+        // Flush buffered writes before rotating segment
+        core::Status flush_status = FlushAccordingToConfig();
+
+        if (!flush_status.IsOk())
+        {
+            return flush_status;
+        }
+
         core::Status rotate_status = SealAndRotateSegment();
 
         if (!rotate_status.IsOk())
@@ -687,29 +733,32 @@ core::Status AppendOnlyFileContentStore::AppendRecordToActiveSegment(const core:
         }
     }
 
+    // Step 5: Ensure stream is valid
     if (!active_output_stream_.is_open())
     {
         return core::Status(core::StatusCode::InternalError, "Active content segment is not open.");
     }
 
-    if (!FileFormat::WriteRecordHeader(active_output_stream_, record_header))
+    // Step 6: Append to write buffer (NOT directly to file)
+    if (!write_buffer_.Append(active_output_stream_, record_entry_bytes))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to write content record header.");
+        return core::Status(core::StatusCode::InternalError, "Failed to append content record to write buffer.");
     }
 
-    if (!FileFormat::WritePayload(active_output_stream_, payload))
+    // Step 7: Apply durability policy
+    if (config_.flush_on_append || config_.fsync_on_append)
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to write content record payload.");
+        core::Status flush_status = FlushAccordingToConfig();
+
+        if (!flush_status.IsOk())
+        {
+            return flush_status;
+        }
     }
 
-    core::Status flush_status = FlushAccordingToConfig();
+    // Step 8: Update segment size
+    active_segment_size_bytes_ += record_size;
 
-    if (!flush_status.IsOk())
-    {
-        return flush_status;
-    }
-
-    active_segment_size_bytes_ += total_bytes_to_append;
     return core::Status::Ok();
 }
 
@@ -862,6 +911,12 @@ std::string AppendOnlyFileContentStore::MakeScopedExternalKey(const core::Tenant
  */
 core::Status AppendOnlyFileContentStore::FlushAccordingToConfig()
 {
+    // First flush in-memory write buffer to file stream
+    if (!write_buffer_.Flush(active_output_stream_))
+    {
+        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to content segment.");
+    }
+
     if (!config_.flush_on_append && !config_.fsync_on_append)
     {
         return core::Status::Ok();
