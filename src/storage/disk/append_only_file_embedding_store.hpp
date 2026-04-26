@@ -11,6 +11,7 @@
 #include "core/embedding_record.hpp"
 #include "storage/common/embedding_store.hpp"
 #include "storage/disk/file_store_config.hpp"
+#include "storage/disk/segment_write_buffer.hpp"
 
 namespace memoriadb
 {
@@ -41,6 +42,11 @@ public:
      * @param config File store configuration.
      */
     AppendOnlyFileEmbeddingStore(const core::TenantId& tenant_id, const FileStoreConfig& config);
+
+    /*
+    * Destructor
+    */
+    ~AppendOnlyFileEmbeddingStore() override;
 
     /**
      * @brief Appends a new embedding record.
@@ -197,6 +203,8 @@ private:
 
     std::unordered_map<core::EmbeddingId, core::EmbeddingRecord> records_by_id_;                    // In-memory lookup from embedding_id to EmbeddingRecord.
     std::unordered_map<core::ContentId, std::vector<core::EmbeddingRecord>> records_by_content_id_; // In-memory lookup from content_id to all linked embeddings.
+
+    SegmentWriteBuffer write_buffer_;                                                               // Buffers serialized record entries before writing to the active segment.
 };
 
 }  // namespace storage

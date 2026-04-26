@@ -11,6 +11,7 @@ add_library(memoriadb
     storage/disk/append_only_file_embedding_store.cpp
     storage/disk/append_only_file_relationship_store.cpp
     storage/disk/file_format.cpp
+    storage/disk/segment_write_buffer.cpp
 
     storage/memory/append_only_in_memory_content_store.cpp
     storage/memory/append_only_in_memory_embedding_store.cpp

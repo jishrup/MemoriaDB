@@ -91,11 +91,25 @@ AppendOnlyFileRelationshipStore::AppendOnlyFileRelationshipStore(const core::Ten
                                                                    active_segment_size_bytes_(0),
                                                                    active_output_stream_(),
                                                                    relationships_by_source_content_id_(),
-                                                                   relationships_by_target_content_id_()
+                                                                   relationships_by_target_content_id_(),
+                                                                   write_buffer_(config.write_buffer_size_bytes)
 {
     InitializeDirectory();
     LoadExistingSegments();
     OpenOrCreateActiveSegment();
+}
+
+/** 
+* @brief Flushes the active write buffer
+*/
+AppendOnlyFileRelationshipStore::~AppendOnlyFileRelationshipStore()
+{
+    if (active_output_stream_.is_open())
+    {
+        write_buffer_.Flush(active_output_stream_);
+        active_output_stream_.flush();
+        active_output_stream_.close();
+    }
 }
 
 core::Status AppendOnlyFileRelationshipStore::AppendRelationship(const core::Relationship& relationship)
@@ -113,8 +127,7 @@ core::Status AppendOnlyFileRelationshipStore::AppendRelationship(const core::Rel
     return core::Status::Ok();
 }
 
-GetRelationshipsResult AppendOnlyFileRelationshipStore::GetRelationshipsBySourceContentId(
-    core::ContentId source_content_id) const
+GetRelationshipsResult AppendOnlyFileRelationshipStore::GetRelationshipsBySourceContentId(core::ContentId source_content_id) const
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
@@ -253,7 +266,14 @@ core::Status AppendOnlyFileRelationshipStore::SealAndRotateSegment()
 {
     if (active_output_stream_.is_open())
     {
-        active_output_stream_.flush();
+        // Flush buffered data first (critical for correctness)
+        core::Status flush_status = FlushAccordingToConfig();
+
+        if (!flush_status.IsOk())
+        {
+            return flush_status;
+        }
+
         active_output_stream_.close();
     }
 
@@ -523,6 +543,12 @@ void AppendOnlyFileRelationshipStore::IndexRelationship(const core::Relationship
 
 core::Status AppendOnlyFileRelationshipStore::FlushAccordingToConfig()
 {
+    // First flush in-memory write buffer to file stream
+    if (!write_buffer_.Flush(active_output_stream_))
+    {
+        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to content segment.");
+    }
+
     if (!config_.flush_on_append && !config_.fsync_on_append)
     {
         return core::Status::Ok();

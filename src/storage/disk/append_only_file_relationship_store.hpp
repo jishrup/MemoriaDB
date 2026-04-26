@@ -10,6 +10,7 @@
 #include "core/relationship.hpp"
 #include "storage/common/relationship_store.hpp"
 #include "storage/disk/file_store_config.hpp"
+#include "storage/disk/segment_write_buffer.hpp"
 
 namespace memoriadb
 {
@@ -39,8 +40,12 @@ public:
      * @param tenant_id Tenant identifier used for physical partitioning.
      * @param config File store configuration.
      */
-    AppendOnlyFileRelationshipStore(const core::TenantId& tenant_id,
-                                    const FileStoreConfig& config);
+    AppendOnlyFileRelationshipStore(const core::TenantId& tenant_id, const FileStoreConfig& config);
+
+    /*
+    * Destructor
+    */
+    ~AppendOnlyFileRelationshipStore() override;
 
     /**
      * @brief Appends a new relationship record.
@@ -190,6 +195,8 @@ private:
 
     std::unordered_map<core::ContentId, std::vector<core::Relationship>> relationships_by_source_content_id_; // In-memory lookup from source content id to relationships.
     std::unordered_map<core::ContentId, std::vector<core::Relationship>> relationships_by_target_content_id_; // In-memory lookup from target content id to relationships.
+
+    SegmentWriteBuffer write_buffer_;                                                                         // Buffers serialized record entries before writing to the active segment.
 };
 
 }  // namespace storage

@@ -100,11 +100,25 @@ AppendOnlyFileEmbeddingStore::AppendOnlyFileEmbeddingStore(const core::TenantId&
                                                              active_segment_size_bytes_(0),
                                                              active_output_stream_(),
                                                              records_by_id_(),
-                                                             records_by_content_id_()
+                                                             records_by_content_id_(),
+                                                             write_buffer_(config.write_buffer_size_bytes)
 {
     InitializeDirectory();
     LoadExistingSegments();
     OpenOrCreateActiveSegment();
+}
+
+/** 
+* @brief Flushes the active write buffer
+*/
+AppendOnlyFileEmbeddingStore::~AppendOnlyFileEmbeddingStore()
+{
+    if (active_output_stream_.is_open())
+    {
+        write_buffer_.Flush(active_output_stream_);
+        active_output_stream_.flush();
+        active_output_stream_.close();
+    }
 }
 
 /**
@@ -333,7 +347,14 @@ core::Status AppendOnlyFileEmbeddingStore::SealAndRotateSegment()
 {
     if (active_output_stream_.is_open())
     {
-        active_output_stream_.flush();
+        // Flush buffered data first (critical for correctness)
+        core::Status flush_status = FlushAccordingToConfig();
+
+        if (!flush_status.IsOk())
+        {
+            return flush_status;
+        }
+
         active_output_stream_.close();
     }
 
@@ -715,6 +736,12 @@ void AppendOnlyFileEmbeddingStore::IndexRecord(const core::EmbeddingRecord& reco
  */
 core::Status AppendOnlyFileEmbeddingStore::FlushAccordingToConfig()
 {
+    // First flush in-memory write buffer to file stream
+    if (!write_buffer_.Flush(active_output_stream_))
+    {
+        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to content segment.");
+    }
+
     if (!config_.flush_on_append && !config_.fsync_on_append)
     {
         return core::Status::Ok();
