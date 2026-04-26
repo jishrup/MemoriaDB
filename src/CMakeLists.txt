@@ -7,6 +7,8 @@ add_library(memoriadb
     query/vector_scan.cpp 
     query/query_engine_impl.cpp
 
+    storage/common/storage_factory.cpp
+
     storage/disk/append_only_file_content_store.cpp
     storage/disk/append_only_file_embedding_store.cpp
     storage/disk/append_only_file_relationship_store.cpp
