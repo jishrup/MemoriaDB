@@ -10,10 +10,13 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(memoriadb_tests
     memory/smoke_query_engine_test.cpp
+
     disk/smoke_file_content_store_test.cpp
     disk/smoke_file_embedding_store_test.cpp
     disk/smoke_file_relationship_store_test.cpp
     disk/integration_file_store_restart_test.cpp
+
+    integration/integration_storage_mode_query_flow_test.cpp
 )
 
 target_link_libraries(memoriadb_tests
