@@ -1,5 +1,6 @@
 add_library(memoriadb
     api/id_generator.cpp
+    api/memory_writer.cpp
 
     core/validation.cpp
 
