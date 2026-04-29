@@ -6,35 +6,39 @@ FetchContent_Declare(
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 
-set(BENCHMARK_ENABLE_TESTING OFF)
+set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+
 FetchContent_MakeAvailable(googlebenchmark)
 
-add_executable(vector_scan_benchmark
+function(add_memoriadb_benchmark target_name source_file)
+    add_executable(${target_name}
+        ${source_file}
+    )
+
+    target_link_libraries(${target_name}
+        PRIVATE
+            memoriadb
+            benchmark::benchmark
+    )
+
+    target_include_directories(${target_name}
+        PRIVATE
+            ${CMAKE_SOURCE_DIR}/src
+    )
+endfunction()
+
+add_memoriadb_benchmark(vector_scan_benchmark
     vector_scan_benchmark.cpp
 )
 
-target_link_libraries(vector_scan_benchmark
-    PRIVATE
-        memoriadb
-        benchmark::benchmark
-)
-
-target_include_directories(vector_scan_benchmark
-    PRIVATE
-        ${CMAKE_SOURCE_DIR}/src
-)
-
-add_executable(query_engine_benchmark
+add_memoriadb_benchmark(query_engine_benchmark
     query_engine_benchmark.cpp
 )
 
-target_link_libraries(query_engine_benchmark
-    PRIVATE
-        memoriadb
-        benchmark::benchmark
+add_memoriadb_benchmark(file_backed_query_engine_benchmark
+    file_backed_query_engine_benchmark.cpp
 )
 
-target_include_directories(query_engine_benchmark
-    PRIVATE
-        ${CMAKE_SOURCE_DIR}/src
+add_memoriadb_benchmark(file_backed_write_benchmark
+    file_backed_write_benchmark.cpp
 )

@@ -1,0 +1,94 @@
+#include <benchmark/benchmark.h>
+
+#include <filesystem>
+
+#include "api/id_generator.hpp"
+#include "api/memory_writer.hpp"
+#include "storage/common/storage_factory.hpp"
+#include "storage/common/storage_mode.hpp"
+#include "storage/disk/file_store_config.hpp"
+
+namespace
+{
+
+void RemoveDirectory(const std::filesystem::path& path)
+{
+    std::error_code ec;
+    std::filesystem::remove_all(path, ec);
+}
+
+std::vector<float> MakeVector(std::size_t dimension)
+{
+    return std::vector<float>(dimension, 0.1F);
+}
+
+} // namespace
+
+static void FileBackedWriteBenchmark(benchmark::State& state)
+{
+    const std::size_t dimension = state.range(0);
+
+    const std::filesystem::path path = "benchmark_data/write_test";
+    RemoveDirectory(path);
+
+    memoriadb::storage::FileStoreConfig config;
+    config.root_data_directory = path;
+
+    auto content_store = memoriadb::storage::StorageFactory::CreateContentStore(memoriadb::storage::StorageMode::FileBacked,
+                                                                                "tenant_1",
+                                                                                config);
+
+    auto embedding_store = memoriadb::storage::StorageFactory::CreateEmbeddingStore(memoriadb::storage::StorageMode::FileBacked,
+                                                                                    "tenant_1",
+                                                                                    config);
+
+    auto relationship_store = memoriadb::storage::StorageFactory::CreateRelationshipStore(memoriadb::storage::StorageMode::FileBacked,
+                                                                                          "tenant_1",
+                                                                                          config);
+
+    memoriadb::api::AtomicIdGenerator id_gen;
+
+    memoriadb::api::MemoryWriter writer(*content_store,
+                                         *embedding_store,
+                                         *relationship_store,
+                                         id_gen);
+
+    for (auto _ : state)
+    {
+        memoriadb::core::ContentRecord content;
+        content.content_id = 0;
+        content.tenant_id = "tenant_1";
+        content.app_id = "app_1";
+        content.agent_id = "agent_1";
+        content.user_id = "user_1";
+        content.session_id = "session_1";
+        content.external_object_id = "content";
+        content.modality = memoriadb::core::Modality::Text;
+        content.raw_text = "benchmark write";
+        content.created_at = 100;
+        content.updated_at = 100;
+        content.version_number = 1;
+
+        writer.AppendContentRecord(content);
+
+        memoriadb::core::EmbeddingRecord emb;
+        emb.embedding_id = 0;
+        emb.content_id = content.content_id;
+        emb.embedding_space_id = "test_space";
+        emb.embedding_model = "model";
+        emb.dimension = dimension;
+        emb.distance_metric = memoriadb::core::DistanceMetric::Cosine;
+        emb.vector = MakeVector(dimension);
+        emb.created_at = 100;
+
+        writer.AppendEmbeddingRecord(emb);
+    }
+
+    RemoveDirectory(path);
+}
+
+BENCHMARK(FileBackedWriteBenchmark)
+    ->Arg(128)
+    ->Arg(512);
+
+BENCHMARK_MAIN();
