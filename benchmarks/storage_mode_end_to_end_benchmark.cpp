@@ -58,7 +58,7 @@ memoriadb::storage::FileStoreConfig MakeFileStoreConfig(const std::filesystem::p
     config.root_data_directory = root_data_directory;
     config.max_segment_size_bytes = 64ULL * 1024ULL * 1024ULL;
     config.write_buffer_size_bytes = 64ULL * 1024ULL;
-    config.flush_on_append = true;
+    config.flush_on_append = false;
     config.fsync_on_append = false;
 
     return config;
