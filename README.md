@@ -108,7 +108,31 @@ cmake --build build
 
 ---
 
-## Benchmark Summary
+## Phase 1 Query Benchmark (In-Memory)
+
+This benchmark measures pure query performance after data is already loaded in memory.
+
+| Records | Dimension | Time     |
+|---------|-----------|----------|
+| 10K     | 128       | ~4.9 ms  |
+| 10K     | 512       | ~13.2 ms |
+
+### Baseline (Vector Scan Only)
+
+| Records | Dimension | Time     |
+|---------|-----------|----------|
+| 10K     | 128       | ~0.98 ms |
+| 10K     | 512       | ~4.7 ms  |
+
+### Key Insight
+
+- Query engine adds ~3–5x overhead over raw vector scan
+- This includes filtering, scoring, and result construction
+- This is the true baseline for query performance
+
+---
+
+## Phase 1.5 End-to-End Benchmark (Write → Query)
 
 ### End-to-End Write to Query
 | Mode                              | 10K / 128 | 10K / 512 |
