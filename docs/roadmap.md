@@ -225,20 +225,33 @@ Hybrid retrieval system.
 
 ## Goals
 
-Introduce append only file storage.
+Introduce append-only file storage.
 
 ## Planned Items
 
-Append only file storage  
-Segment format  
-Startup reload  
-Content persistence  
-Embedding persistence  
-Relationship persistence  
+- Append-only file storage  
+- Segment format  
+- Startup reload  
+- Content persistence  
+- Embedding persistence  
+- Relationship persistence  
+
+## Performance Observations
+
+- Query path remains stable and efficient
+- Write path is the primary bottleneck
+- Per-record flush significantly reduces throughput
+- Buffered append improves performance
 
 ## Outcome
 
 Persistent MemoriaDB storage engine
+
+## Next Focus
+
+- Write batching
+- Reduced syscall overhead
+- Buffered append optimization
 
 ---
 

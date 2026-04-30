@@ -363,6 +363,27 @@ Recommended defaults:
 
 ---
 
+## Performance Note
+
+While flush_on_append improves durability guarantees, it introduces high write latency due to syscall per record.
+
+Observed behavior:
+
+- flush_on_append = true → significantly slower writes
+- flush_on_append = false → improved throughput (~2x)
+
+This tradeoff is intentional and exposed through configuration.
+
+Phase 1.5 prioritizes correctness and durability over throughput.
+
+Phase 2 will introduce:
+
+- write batching
+- reduced syscall frequency
+- improved buffered append behavior
+
+---
+
 ## Corruption Handling
 
 On corruption:
