@@ -1,174 +1,161 @@
 # MemoriaDB
-
 MemoriaDB is a hardware-aware, multimodal AI memory database designed for fast semantic retrieval, hybrid queries, and long-term contextual memory for AI systems.
 
 ---
 
 ## Goals
-
-- Multimodal memory storage  
-- Hardware-aware retrieval  
-- Hybrid search (vector + metadata + relationships)  
-- Long-term AI memory  
-- High-performance C++ core  
+- Multimodal memory storage
+- Hardware-aware retrieval
+- Hybrid search (vector + metadata + relationships)
+- Long-term AI memory
+- High-performance C++ core
 
 ---
 
 ## Architecture Overview
-
 MemoriaDB is built around the following core components:
 
-- Memory Record Model (Content + Embeddings + Relationships)  
-- Query Engine (validation + filtering + retrieval)  
-- Execution Pipeline (vector scan + hybrid filtering)  
-- Storage Layer (append-only design)  
-- Future Hardware-aware Indexes  
+- Memory Record Model (Content + Embeddings + Relationships)
+- Query Engine (validation + filtering + retrieval)
+- Execution Pipeline (vector scan + hybrid filtering)
+- Storage Layer (append-only design)
+- Future Hardware-aware Indexes
 
 ---
 
 ## Development Phases
 
 ### Phase 1 — Core System (Completed)
-
-- General-purpose architecture  
-- In-memory append-only storage (reference implementation)  
-- Content-backed embedding retrieval  
-- Exact vector search (baseline)  
-- Metadata, modality, and time filtering  
-- Query execution engine  
-- Unit tests and benchmarks  
+- General-purpose architecture
+- In-memory append-only storage (reference implementation)
+- Content-backed embedding retrieval
+- Exact vector search (baseline)
+- Metadata, modality, and time filtering
+- Query execution engine
+- Unit tests and benchmarks
 
 ---
 
-### Phase 1.5 — Durable Storage (Next)
-
-- Append-only file storage  
-- Segment-based disk layout  
-- Manifest and segment lifecycle  
-- Startup rebuild of in-memory indexes  
-- Restart-safe persistence  
+### Phase 1.5 — Durable Storage (Completed)
+- Append-only file storage
+- Segment-based disk layout
+- Startup rebuild of in-memory indexes
+- Restart-safe persistence
+- Tenant-level physical partitioning
+- Buffered append write path
 
 ---
 
 ### Phase 2 — Performance & Storage Optimization
-
-- SIMD vector computation  
-- Cache-aware data layout  
-- Basic compaction and segment merge  
-- Version pruning and retention policies  
-- Improved filtering and execution pipeline  
+- SIMD vector computation
+- Cache-aware data layout
+- Basic compaction and segment merge
+- Version pruning and retention policies
+- Improved filtering and execution pipeline
+- Write batching and reduced syscall overhead
 
 ---
 
 ### Phase 3 — Hardware-aware Acceleration
-
-- NUMA-aware execution  
-- GPU acceleration  
-- Advanced scheduling  
-- Machine-specific tuning  
-- Distributed execution (future)  
+- NUMA-aware execution
+- GPU acceleration
+- Advanced scheduling
+- Machine-specific tuning
+- Distributed execution (future)
 
 ---
 
 ## Project Structure
+src/
+  api/          - Public read/write APIs
+  core/         - Record models, types, status, and validation
+  storage/      - In-memory and file-backed storage implementations
+  query/        - Query contracts and execution
+  index/        - Future indexing structures
+  execution/    - Future execution engine separation
+  utils/        - Utilities
 
-src/  
-  core/        - Record models and validation  
-  storage/     - In-memory and future file-based storage  
-  query/       - Query contracts and execution  
-  index/       - Future indexing structures  
-  execution/   - Execution engine (future separation)  
-  utils/       - Utilities  
-
-tests/         - Unit tests (optional build)  
-benchmarks/    - Performance benchmarks (optional build)  
-docs/          - Architecture and design documents  
+tests/          - Unit and integration tests
+benchmarks/     - Performance benchmarks
+docs/           - Architecture and design documents
 
 ---
 
 ## Build Instructions
+MemoriaDB uses a single build directory.
 
-MemoriaDB uses CMake.
+### Build Core
+cmake -S . -B build
+cmake --build build
 
-### 1. Build Core Library Only
+### Build with Tests
+cmake -S . -B build -DMEMORIADB_BUILD_TESTS=ON
+cmake --build build
+ctest --test-dir build
 
-cmake -S . -B build  
-cmake --build build  
-
----
-
-### 2. Build with Tests
-
-cmake -S . -B build -DMEMORIADB_BUILD_TESTS=ON  
-cmake --build build  
-ctest --test-dir build  
-
----
-
-### 3. Build with Benchmarks
-
-cmake -S . -B build -DMEMORIADB_BUILD_BENCHMARKS=ON  
-cmake --build build  
-
-Run benchmarks:
-
-./build/benchmarks/vector_scan_benchmark  
-./build/benchmarks/query_engine_benchmark  
+### Build with Benchmarks
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMEMORIADB_BUILD_BENCHMARKS=ON
+cmake --build build
 
 ---
 
-### 4. Build with Tests and Benchmarks
-
-cmake -S . -B build -DMEMORIADB_BUILD_TESTS=ON -DMEMORIADB_BUILD_BENCHMARKS=ON  
-cmake --build build  
+## Running Benchmarks
+./build/benchmarks/vector_scan_benchmark
+./build/benchmarks/query_engine_benchmark
+./build/benchmarks/file_backed_query_engine_benchmark
+./build/benchmarks/file_backed_write_benchmark
+./build/benchmarks/storage_mode_end_to_end_benchmark
 
 ---
 
-### 5. Recommended Separate Build Directories
+## Benchmark Summary
 
-cmake -S . -B build  
-cmake -S . -B build-tests -DMEMORIADB_BUILD_TESTS=ON  
-cmake -S . -B build-bench -DMEMORIADB_BUILD_BENCHMARKS=ON  
+### End-to-End Write to Query
+| Mode                              | 10K / 128 | 10K / 512 |
+|-----------------------------------|-----------|-----------|
+| InMemory                          | ~14 ms    | ~25 ms    |
+| FileBacked, flush_on_append=true  | ~121 ms   | ~206 ms   |
+| FileBacked, flush_on_append=false | ~67 ms    | ~158 ms   |
+| FileBacked + Restart              | ~117 ms   | ~276 ms   |
+
+---
+
+## Key Observations
+- Query latency is close to in-memory after reload.
+- Disk does not directly affect query performance after indexes are rebuilt.
+- Write path dominates file-backed end-to-end latency.
+- `flush_on_append=true` causes heavy slowdown due to per-record flush behavior.
+- Buffered append improves performance significantly.
 
 ---
 
 ## Current Status
-
-- Phase 1 complete  
-- Benchmarks and tests in place  
-- Phase 1.5 (persistent storage) in progress  
+- Phase 1 complete
+- Phase 1.5 complete
+- Tests passing
+- Benchmarks validated
+- Phase 2 ready for performance optimization
 
 ---
 
 ## Vision
 
-MemoriaDB aims to become a next-generation AI-native memory database capable of powering:
-
-- AI Agents  
-- Retrieval-Augmented Generation (RAG) systems  
-- AI Assistants  
-- Long-term contextual memory  
-- Multimodal retrieval systems  
+MemoriaDB aims to become a next-generation AI-native memory database for:
+- AI Agents
+- RAG systems
+- AI Assistants
+- Long-term contextual memory
+- Multimodal retrieval systems
 
 ---
 
 ## Tech Stack
-
-- C++ (core engine)  
-- CMake build system  
-- GoogleTest (testing)  
-- Google Benchmark (performance)  
-
-Future:
-
-- SIMD optimizations  
-- Multithreading  
-- Hardware-aware indexing  
-- ANN vector search  
-- Graph-based retrieval  
+- C++
+- CMake
+- GoogleTest
+- Google Benchmark
 
 ---
 
 ## License
-
-Currently private. Planned to open source in future.
+Private for now. Planned to open source later.

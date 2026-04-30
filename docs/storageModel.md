@@ -328,8 +328,6 @@ Segments rotate based on size threshold, not entry count.
 
 ## Write Model
 
-Write flow:
-
 - Validate request
 - Serialize record
 - Append to in-memory write buffer
@@ -339,7 +337,30 @@ Write flow:
 
 Phase 1.5 uses buffered append writes.
 
-This minimizes tiny writes and keeps the write path efficient.
+### Observed Behavior (Benchmarks)
+
+- flush_on_append = true introduces syscall per record
+- This significantly reduces write throughput
+- End-to-end latency increases ~8–10x vs in-memory
+- Buffered append (flush disabled) improves performance ~2x
+
+### Key Insight
+
+Write path dominates performance in Phase 1.5.
+
+Query path remains efficient due to in-memory index rebuild.
+
+### Design Intent
+
+Phase 1.5 prioritizes:
+
+- correctness
+- durability
+- simplicity
+
+over write throughput.
+
+Write batching and optimization are deferred to Phase 2.
 
 ---
 

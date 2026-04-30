@@ -208,11 +208,13 @@ Phase 1.5 converts the in memory reference implementation into a real database s
 
 ## Phase 1.5 Outcome
 
-At the end of Phase 1.5 MemoriaDB will be:
+At the end of Phase 1.5 MemoriaDB is:
 
 - Persistent
-- Append only file database
-- Restart safe
+- Append-only file database
+- Restart-safe
+- Query performance comparable to in-memory after reload
+- Write path currently the dominant cost
 - Ready for performance optimization
 
 ---
