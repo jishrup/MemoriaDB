@@ -81,6 +81,16 @@ public:
                                                                             const core::UserId& user_id,
                                                                             const core::SessionId& session_id,
                                                                             const core::ExternalObjectId& external_object_id) const = 0;
+
+    /**
+    * @brief Flushes any buffered writes owned by this store.
+    *
+    * In-memory stores may implement this as a no-op.
+    * File-backed stores flush pending write-buffer data to the active segment.
+    *
+    * @return core::Status Flush status.
+    */
+    virtual core::Status Flush() = 0;
 };
 
 }  // namespace storage

@@ -94,6 +94,16 @@ public:
                                                                     const core::SessionId& session_id,
                                                                     const core::ExternalObjectId& external_object_id) const override;
 
+    /**
+    * @brief Flushes buffered writes to the active segment.
+    *
+    * This gives higher layers an explicit batch boundary when
+    * flush_on_append is disabled.
+    *
+    * @return core::Status Flush status.
+    */
+    core::Status Flush() override;
+
 private:
     /**
      * @brief Ensures the tenant directory exists.

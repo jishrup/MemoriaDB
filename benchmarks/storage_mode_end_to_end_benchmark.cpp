@@ -184,6 +184,13 @@ bool PopulateStores(memoriadb::api::MemoryWriter& writer,
         }
     }
 
+    const memoriadb::core::Status flush_status = writer.Flush();
+
+    if (!flush_status.IsOk())
+    {
+        return false;
+    }
+
     return true;
 }
 

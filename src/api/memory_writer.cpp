@@ -73,5 +73,43 @@ core::Status MemoryWriter::AppendRelationship(const core::Relationship& relation
     return relationship_store_.AppendRelationship(relationship);
 }
 
+/**
+ * @brief Flushes content, embedding, and relationship stores.
+ *
+ * Flush order is:
+ * 1. content store
+ * 2. embedding store
+ * 3. relationship store
+ *
+ * This keeps write batching explicit without forcing every append to flush.
+ *
+ * @return core::Status Flush status.
+ */
+core::Status MemoryWriter::Flush()
+{
+    core::Status content_status = content_store_.Flush();
+
+    if (!content_status.IsOk())
+    {
+        return content_status;
+    }
+
+    core::Status embedding_status = embedding_store_.Flush();
+
+    if (!embedding_status.IsOk())
+    {
+        return embedding_status;
+    }
+
+    core::Status relationship_status = relationship_store_.Flush();
+
+    if (!relationship_status.IsOk())
+    {
+        return relationship_status;
+    }
+
+    return core::Status::Ok();
+}
+
 }  // namespace api
 }  // namespace memoriadb

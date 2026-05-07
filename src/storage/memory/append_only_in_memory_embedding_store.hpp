@@ -58,6 +58,15 @@ public:
      */
     GetEmbeddingRecordsResult GetAllEmbeddingRecords() const override;
 
+    /**
+    * @brief Flushes pending writes.
+    *
+    * In-memory stores have no disk buffer, so this is a no-op.
+    *
+    * @return core::Status Always OK.
+    */
+    core::Status Flush() override;
+
 private:
     mutable std::mutex mutex_;                                                          // Protects append and lookup indexes.
     std::vector<core::EmbeddingRecord> records_;                                        // Append only embedding storage.

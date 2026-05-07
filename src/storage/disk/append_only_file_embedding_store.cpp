@@ -235,6 +235,21 @@ GetEmbeddingRecordsResult AppendOnlyFileEmbeddingStore::GetAllEmbeddingRecords()
 }
 
 /**
+ * @brief Flushes buffered writes to the active segment.
+ *
+ * This gives higher layers an explicit batch boundary when
+ * flush_on_append is disabled.
+ *
+ * @return core::Status Flush status.
+ */
+core::Status AppendOnlyFileEmbeddingStore::Flush()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    return FlushAccordingToConfig();
+}
+
+/**
  * @brief Ensures the tenant directory exists.
  *
  * @return core::Status Directory initialization status.
