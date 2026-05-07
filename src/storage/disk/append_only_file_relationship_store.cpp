@@ -171,6 +171,21 @@ GetRelationshipsResult AppendOnlyFileRelationshipStore::GetRelationshipsByTarget
     };
 }
 
+/**
+ * @brief Flushes buffered writes to the active segment.
+ *
+ * This gives higher layers an explicit batch boundary when
+ * flush_on_append is disabled.
+ *
+ * @return core::Status Flush status.
+ */
+core::Status AppendOnlyFileRelationshipStore::Flush()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    return FlushAccordingToConfig();
+}
+
 core::Status AppendOnlyFileRelationshipStore::InitializeDirectory()
 {
     std::error_code error_code;

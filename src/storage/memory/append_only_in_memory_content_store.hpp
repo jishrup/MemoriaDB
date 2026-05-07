@@ -70,6 +70,15 @@ public:
                                                                     const core::SessionId& session_id,
                                                                     const core::ExternalObjectId& external_object_id) const override;
 
+    /**
+    * @brief Flushes pending writes.
+    *
+    * In-memory stores have no disk buffer, so this is a no-op.
+    *
+    * @return core::Status Always OK.
+    */
+    core::Status Flush() override;
+
 private:
     /**
      * @brief Builds a scoped lookup key for an external object identifier.

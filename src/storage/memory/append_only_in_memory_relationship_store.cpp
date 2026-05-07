@@ -139,5 +139,17 @@ GetRelationshipsResult AppendOnlyInMemoryRelationshipStore::GetRelationshipsByTa
     return result;
 }
 
+/**
+* @brief Flushes pending writes.
+*
+* In-memory stores have no disk buffer, so this is a no-op.
+*
+* @return core::Status Always OK.
+*/
+core::Status AppendOnlyInMemoryRelationshipStore::Flush()
+{
+    return core::Status::Ok();
+}
+
 }  // namespace storage
 }  // namespace memoriadb

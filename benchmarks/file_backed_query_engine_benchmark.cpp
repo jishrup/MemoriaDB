@@ -188,6 +188,13 @@ PopulateResult PopulateStores(memoriadb::api::MemoryWriter& writer,
         }
     }
 
+    const memoriadb::core::Status flush_status = writer.Flush();
+
+    if (!flush_status.IsOk())
+    {
+        return{false, "Failed to flush writer after file-backed query benchmark population."};
+    }
+
     return {true, ""};
 }
 

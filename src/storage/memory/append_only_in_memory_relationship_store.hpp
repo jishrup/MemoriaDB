@@ -51,6 +51,15 @@ public:
      */
     GetRelationshipsResult GetRelationshipsByTargetContentId(core::ContentId target_content_id) const override;
 
+    /**
+    * @brief Flushes pending writes.
+    *
+    * In-memory stores have no disk buffer, so this is a no-op.
+    *
+    * @return core::Status Always OK.
+    */
+    core::Status Flush() override;
+
 private:
     mutable std::mutex mutex_;                                                         // Protects append and lookup indexes.
     std::vector<core::Relationship> records_;                                          // Append only relationship storage.

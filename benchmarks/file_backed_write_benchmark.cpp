@@ -84,6 +84,13 @@ static void FileBackedWriteBenchmark(benchmark::State& state)
         writer.AppendEmbeddingRecord(emb);
     }
 
+    const memoriadb::core::Status flush_status = writer.Flush();
+
+    if (!flush_status.IsOk())
+    {
+        state.SkipWithError("Failed to flush writer after write benchmark.");
+    }
+
     RemoveDirectory(path);
 }
 

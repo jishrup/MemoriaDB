@@ -164,6 +164,18 @@ GetContentRecordResult AppendOnlyInMemoryContentStore::GetLatestContentRecordByE
 }
 
 /**
+* @brief Flushes pending writes.
+*
+* In-memory stores have no disk buffer, so this is a no-op.
+*
+* @return core::Status Always OK.
+*/
+core::Status AppendOnlyInMemoryContentStore::Flush()
+{
+    return core::Status::Ok();
+}
+
+/**
  * @brief Builds a scoped lookup key for an external object identifier.
  *
  * @param tenant_id Tenant identifier.

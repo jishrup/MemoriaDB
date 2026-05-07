@@ -76,6 +76,16 @@ public:
      */
     core::Status AppendRelationship(const core::Relationship& relationship);
 
+    /**
+    * @brief Flushes all storage backends used by this writer.
+    *
+    * This is the public batch boundary for write-heavy workloads.
+    * Callers can append many records and flush once.
+    *
+    * @return core::Status Flush status.
+    */
+    core::Status Flush();
+
 private:
     storage::ContentStore& content_store_;             // Content storage dependency.
     storage::EmbeddingStore& embedding_store_;         // Embedding storage dependency.
