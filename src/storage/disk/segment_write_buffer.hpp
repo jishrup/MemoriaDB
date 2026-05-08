@@ -10,10 +10,12 @@ namespace storage
 {
 
 /**
- * @brief Buffered append writer used by Phase 1.5 segment stores.
+ * @brief Buffered append writer for segment files.
  *
- * The buffer reduces tiny writes by accumulating serialized record entries
- * before writing them to the active segment file.
+ * SegmentWriteBuffer accumulates serialized record entries in memory and writes
+ * them to the active segment file in larger chunks.
+ *
+ * This reduces syscall frequency compared to writing every record immediately.
  */
 class SegmentWriteBuffer
 {
@@ -21,22 +23,26 @@ public:
     /**
      * @brief Constructs a segment write buffer.
      *
-     * @param max_buffer_size_bytes Maximum buffered bytes before automatic flush.
+     * @param max_buffer_size_bytes Maximum buffered bytes before flushing.
      */
     explicit SegmentWriteBuffer(std::uint64_t max_buffer_size_bytes);
 
     /**
-     * @brief Appends bytes to the buffer and flushes when threshold is reached.
+     * @brief Appends serialized bytes to the buffer.
+     *
+     * If the incoming record does not fit in the remaining buffer space, the
+     * existing buffer is flushed first. Very large records are written directly
+     * after flushing pending buffered data.
      *
      * @param output Active output stream.
-     * @param bytes Serialized record entry bytes.
-     * @return true If append and any required flush succeeded.
+     * @param bytes Serialized record bytes.
+     * @return true If append/write succeeded.
      * @return false Otherwise.
      */
     bool Append(std::ostream& output, const std::vector<std::uint8_t>& bytes);
 
     /**
-     * @brief Flushes buffered bytes to the output stream.
+     * @brief Flushes all buffered bytes to the output stream.
      *
      * @param output Active output stream.
      * @return true If flush succeeded.
@@ -45,23 +51,30 @@ public:
     bool Flush(std::ostream& output);
 
     /**
-     * @brief Returns current buffered byte count.
+     * @brief Returns the number of currently buffered bytes.
      *
      * @return std::uint64_t Buffered byte count.
      */
     std::uint64_t Size() const;
 
     /**
-     * @brief Returns true if buffer has no pending bytes.
+     * @brief Returns the configured buffer capacity.
      *
-     * @return true If empty.
+     * @return std::uint64_t Buffer capacity in bytes.
+     */
+    std::uint64_t Capacity() const;
+
+    /**
+     * @brief Returns true if there are no pending buffered bytes.
+     *
+     * @return true If buffer is empty.
      * @return false Otherwise.
      */
     bool Empty() const;
 
 private:
-    std::uint64_t max_buffer_size_bytes_;       // Flush threshold for buffered writes.
-    std::vector<std::uint8_t> buffer_;          // Pending bytes not yet written to file.
+    std::uint64_t max_buffer_size_bytes_; // Maximum number of bytes held before flushing.
+    std::vector<std::uint8_t> buffer_;    // Pending serialized bytes not yet written.
 };
 
 }  // namespace storage
