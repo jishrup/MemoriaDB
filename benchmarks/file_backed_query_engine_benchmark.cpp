@@ -74,18 +74,22 @@ std::vector<float> MakeEmbeddingVector(std::size_t dimension, std::size_t seed)
 }
 
 /**
- * @brief Builds a file store configuration for one benchmark run.
+ * @brief Builds file store configuration for Phase 2 batched-write benchmarks.
  *
- * @param root_data_directory Root directory for file-backed benchmark data.
- * @return memoriadb::storage::FileStoreConfig File store configuration.
+ * Benchmark runs intentionally disable per-append flushing so many logical
+ * appends can be grouped into fewer physical writes. Durability is still forced
+ * explicitly through MemoryWriter::Flush() at the end of each population phase.
+ *
+ * @param root_data_directory Root data directory.
+ * @return memoriadb::storage::FileStoreConfig File store config.
  */
 memoriadb::storage::FileStoreConfig MakeFileStoreConfig(const std::filesystem::path& root_data_directory)
 {
     memoriadb::storage::FileStoreConfig config;
     config.root_data_directory = root_data_directory;
     config.max_segment_size_bytes = 64ULL * 1024ULL * 1024ULL;
-    config.write_buffer_size_bytes = 64ULL * 1024ULL;
-    config.flush_on_append = true;
+    config.write_buffer_size_bytes = 256ULL * 1024ULL;
+    config.flush_on_append = false;
     config.fsync_on_append = false;
 
     return config;
