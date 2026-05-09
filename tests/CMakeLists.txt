@@ -11,6 +11,7 @@ FetchContent_MakeAvailable(googletest)
 add_executable(memoriadb_tests
     memory/smoke_query_engine_test.cpp
 
+    disk/segment_write_buffer_test.cpp
     disk/smoke_file_content_store_test.cpp
     disk/smoke_file_embedding_store_test.cpp
     disk/smoke_file_relationship_store_test.cpp
