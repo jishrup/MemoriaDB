@@ -10,12 +10,22 @@ namespace storage
 {
 
 /**
+ * @brief Runtime statistics for SegmentWriteBuffer.
+ *
+ * These counters help measure whether logical appends are being coalesced into
+ * fewer physical writes.
+ */
+struct SegmentWriteBufferStats
+{
+    std::uint64_t append_calls {0};        // Number of logical append calls.
+    std::uint64_t flush_calls {0};         // Number of flush calls that wrote buffered bytes.
+    std::uint64_t direct_write_calls {0};  // Number of oversized direct writes.
+    std::uint64_t buffered_bytes {0};      // Total bytes accepted into the buffer.
+    std::uint64_t written_bytes {0};       // Total bytes written to the output stream.
+};
+
+/**
  * @brief Buffered append writer for segment files.
- *
- * SegmentWriteBuffer accumulates serialized record entries in memory and writes
- * them to the active segment file in larger chunks.
- *
- * This reduces syscall frequency compared to writing every record immediately.
  */
 class SegmentWriteBuffer
 {
@@ -29,10 +39,6 @@ public:
 
     /**
      * @brief Appends serialized bytes to the buffer.
-     *
-     * If the incoming record does not fit in the remaining buffer space, the
-     * existing buffer is flushed first. Very large records are written directly
-     * after flushing pending buffered data.
      *
      * @param output Active output stream.
      * @param bytes Serialized record bytes.
@@ -72,9 +78,22 @@ public:
      */
     bool Empty() const;
 
+    /**
+     * @brief Returns current write buffer statistics.
+     *
+     * @return SegmentWriteBufferStats Current statistics snapshot.
+     */
+    SegmentWriteBufferStats GetStats() const;
+
+    /**
+     * @brief Resets write buffer statistics.
+     */
+    void ResetStats();
+
 private:
     std::uint64_t max_buffer_size_bytes_; // Maximum number of bytes held before flushing.
     std::vector<std::uint8_t> buffer_;    // Pending serialized bytes not yet written.
+    SegmentWriteBufferStats stats_;       // Runtime batching and write statistics.
 };
 
 }  // namespace storage

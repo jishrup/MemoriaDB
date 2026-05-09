@@ -16,7 +16,8 @@ namespace storage
  */
 SegmentWriteBuffer::SegmentWriteBuffer(std::uint64_t max_buffer_size_bytes)
                                       : max_buffer_size_bytes_(max_buffer_size_bytes),
-                                        buffer_()
+                                        buffer_(),
+                                        stats_()
 {
     // A zero-byte buffer would force broken or meaningless buffering behavior.
     // Use the Phase 1.5 default write buffer size as a safe fallback.
@@ -47,6 +48,8 @@ SegmentWriteBuffer::SegmentWriteBuffer(std::uint64_t max_buffer_size_bytes)
  */
 bool SegmentWriteBuffer::Append(std::ostream& output, const std::vector<std::uint8_t>& bytes)
 {
+    stats_.append_calls++;
+
     if (bytes.empty())
     {
         return output.good();
@@ -63,7 +66,15 @@ bool SegmentWriteBuffer::Append(std::ostream& output, const std::vector<std::uin
 
         output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
 
-        return output.good();
+        if (!output.good())
+        {
+            return false;
+        }
+
+        stats_.direct_write_calls++;
+        stats_.written_bytes += static_cast<std::uint64_t>(bytes.size());
+
+        return true;
     }
 
     // If this record would overflow the buffer, flush current contents first.
@@ -80,6 +91,7 @@ bool SegmentWriteBuffer::Append(std::ostream& output, const std::vector<std::uin
 
     // Append the serialized record entry to the pending byte buffer.
     buffer_.insert(buffer_.end(), bytes.begin(), bytes.end());
+    stats_.buffered_bytes += static_cast<std::uint64_t>(bytes.size());
 
     // Flush exactly when threshold is reached so callers do not need to reason
     // about the internal buffer capacity.
@@ -109,12 +121,17 @@ bool SegmentWriteBuffer::Flush(std::ostream& output)
         return output.good();
     }
 
+    const std::uint64_t bytes_to_write = static_cast<std::uint64_t>(buffer_.size());
+
     output.write(reinterpret_cast<const char*>(buffer_.data()), static_cast<std::streamsize>(buffer_.size()));
 
     if (!output.good())
     {
         return false;
     }
+
+    stats_.flush_calls++;
+    stats_.written_bytes += bytes_to_write;
 
     // Keep capacity for reuse; clear only resets logical size.
     buffer_.clear();
@@ -150,6 +167,24 @@ std::uint64_t SegmentWriteBuffer::Capacity() const
 bool SegmentWriteBuffer::Empty() const
 {
     return buffer_.empty();
+}
+
+/**
+ * @brief Returns current SegmentWriteBuffer statistics.
+ *
+ * @return SegmentWriteBufferStats Current statistics snapshot.
+ */
+SegmentWriteBufferStats SegmentWriteBuffer::GetStats() const
+{
+    return stats_;
+}
+
+/**
+ * @brief Resets SegmentWriteBuffer statistics.
+ */
+void SegmentWriteBuffer::ResetStats()
+{
+    stats_ = SegmentWriteBufferStats {};
 }
 
 }  // namespace storage
