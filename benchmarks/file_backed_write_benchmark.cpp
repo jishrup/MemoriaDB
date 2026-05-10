@@ -6,7 +6,11 @@
 #include "api/memory_writer.hpp"
 #include "storage/common/storage_factory.hpp"
 #include "storage/common/storage_mode.hpp"
+#include "storage/disk/append_only_file_content_store.hpp"
+#include "storage/disk/append_only_file_embedding_store.hpp"
 #include "storage/disk/file_store_config.hpp"
+#include "storage/disk/file_store_stats.hpp"
+
 
 namespace
 {
@@ -90,6 +94,23 @@ static void FileBackedWriteBenchmark(benchmark::State& state)
     {
         state.SkipWithError("Failed to flush writer after write benchmark.");
     }
+
+    // writer buffer stats
+    const memoriadb::storage::FileStoreStats content_stats = static_cast<memoriadb::storage::AppendOnlyFileContentStore*>(content_store.get())->GetStats();
+
+    const memoriadb::storage::FileStoreStats embedding_stats = static_cast<memoriadb::storage::AppendOnlyFileEmbeddingStore*>(embedding_store.get())->GetStats();
+
+    state.counters["content_append_calls"] = static_cast<double>(content_stats.write_buffer_stats.append_calls);
+
+    state.counters["content_flush_calls"] = static_cast<double>(content_stats.write_buffer_stats.flush_calls);
+
+    state.counters["embedding_append_calls"] = static_cast<double>(embedding_stats.write_buffer_stats.append_calls);
+
+    state.counters["embedding_flush_calls"] = static_cast<double>(embedding_stats.write_buffer_stats.flush_calls);
+
+    state.counters["content_written_bytes"] = static_cast<double>(content_stats.write_buffer_stats.written_bytes);
+
+    state.counters["embedding_written_bytes"] = static_cast<double>(embedding_stats.write_buffer_stats.written_bytes);
 
     RemoveDirectory(path);
 }
