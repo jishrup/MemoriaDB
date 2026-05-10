@@ -12,6 +12,7 @@
 #include "core/content_record.hpp"
 #include "storage/common/content_store.hpp"
 #include "storage/disk/file_store_config.hpp"
+#include "storage/disk/file_store_stats.hpp"
 #include "storage/disk/segment_write_buffer.hpp"
 
 namespace memoriadb
@@ -103,6 +104,13 @@ public:
     * @return core::Status Flush status.
     */
     core::Status Flush() override;
+
+    /**
+    * @brief Returns runtime statistics for the file-backed content store.
+    *
+    * @return FileStoreStats Current store statistics.
+    */
+    FileStoreStats GetStats() const;
 
 private:
     /**

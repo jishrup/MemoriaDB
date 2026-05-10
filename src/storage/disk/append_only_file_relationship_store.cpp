@@ -186,6 +186,21 @@ core::Status AppendOnlyFileRelationshipStore::Flush()
     return FlushAccordingToConfig();
 }
 
+/**
+ * @brief Returns runtime statistics for the file-backed content store.
+ *
+ * @return FileStoreStats Current store statistics.
+ */
+FileStoreStats AppendOnlyFileContentStore::GetStats() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    FileStoreStats stats;
+    stats.write_buffer_stats = write_buffer_.GetStats();
+
+    return stats;
+}
+
 core::Status AppendOnlyFileRelationshipStore::InitializeDirectory()
 {
     std::error_code error_code;
