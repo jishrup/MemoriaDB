@@ -191,7 +191,7 @@ core::Status AppendOnlyFileRelationshipStore::Flush()
  *
  * @return FileStoreStats Current store statistics.
  */
-FileStoreStats AppendOnlyFileContentStore::GetStats() const
+FileStoreStats AppendOnlyFileRelationshipStore::GetStats() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
