@@ -474,6 +474,16 @@ core::Status AppendOnlyFileRelationshipStore::LoadSegment(const std::filesystem:
     return core::Status::Ok();
 }
 
+/**
+ * @brief Appends one serialized relationship record to the active segment.
+ *
+ * The relationship record entry is serialized into a contiguous byte buffer
+ * before being appended through SegmentWriteBuffer. This enables write
+ * batching and Phase 2 write-path instrumentation.
+ *
+ * @param relationship Relationship to append.
+ * @return core::Status Append status.
+ */
 core::Status AppendOnlyFileRelationshipStore::AppendRelationshipToActiveSegment(const core::Relationship& relationship)
 {
     std::vector<std::uint8_t> payload;
@@ -508,14 +518,27 @@ core::Status AppendOnlyFileRelationshipStore::AppendRelationshipToActiveSegment(
         return core::Status(core::StatusCode::InternalError, "Active relationship segment is not open.");
     }
 
-    if (!FileFormat::WriteRecordHeader(active_output_stream_, record_header))
+    // Serialize the complete record entry into one contiguous byte sequence so
+    // SegmentWriteBuffer can batch physical writes efficiently.
+    std::ostringstream record_entry_stream(std::ios::binary);
+
+    if (!FileFormat::WriteRecordHeader(record_entry_stream, record_header))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to write relationship record header.");
+        return core::Status(core::StatusCode::InternalError, "Failed to serialize relationship record header.");
     }
 
-    if (!FileFormat::WritePayload(active_output_stream_, payload))
+    if (!FileFormat::WritePayload(record_entry_stream, payload))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to write relationship record payload.");
+        return core::Status(core::StatusCode::InternalError, "Failed to serialize relationship record payload.");
+    }
+
+    const std::string record_entry_string = record_entry_stream.str();
+
+    const std::vector<std::uint8_t> record_entry_bytes(record_entry_string.begin(), record_entry_string.end());
+
+    if (!write_buffer_.Append(active_output_stream_, record_entry_bytes))
+    {
+        return core::Status(core::StatusCode::InternalError, "Failed to append relationship record to write buffer.");
     }
 
     core::Status flush_status = FlushAccordingToConfig();
@@ -526,6 +549,7 @@ core::Status AppendOnlyFileRelationshipStore::AppendRelationshipToActiveSegment(
     }
 
     active_segment_size_bytes_ += total_bytes_to_append;
+
     return core::Status::Ok();
 }
 
@@ -576,7 +600,7 @@ core::Status AppendOnlyFileRelationshipStore::FlushAccordingToConfig()
     // First flush in-memory write buffer to file stream
     if (!write_buffer_.Flush(active_output_stream_))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to content segment.");
+        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to relationship segment.");
     }
 
     if (!config_.flush_on_append && !config_.fsync_on_append)

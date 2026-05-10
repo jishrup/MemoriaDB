@@ -622,14 +622,25 @@ core::Status AppendOnlyFileEmbeddingStore::AppendRecordToActiveSegment(const cor
         return core::Status(core::StatusCode::InternalError, "Active embedding segment is not open.");
     }
 
-    if (!FileFormat::WriteRecordHeader(active_output_stream_, record_header))
+    std::ostringstream record_entry_stream(std::ios::binary);
+
+    if (!FileFormat::WriteRecordHeader(record_entry_stream, record_header))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to write embedding record header.");
+        return core::Status(core::StatusCode::InternalError, "Failed to serialize embedding record header.");
     }
 
-    if (!FileFormat::WritePayload(active_output_stream_, payload))
+    if (!FileFormat::WritePayload(record_entry_stream, payload))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to write embedding record payload.");
+        return core::Status(core::StatusCode::InternalError, "Failed to serialize embedding record payload.");
+    }
+
+    const std::string record_entry_string = record_entry_stream.str();
+
+    const std::vector<std::uint8_t> record_entry_bytes(record_entry_string.begin(), record_entry_string.end());
+
+    if (!write_buffer_.Append(active_output_stream_, record_entry_bytes))
+    {
+        return core::Status(core::StatusCode::InternalError, "Failed to append embedding record to write buffer.");
     }
 
     core::Status flush_status = FlushAccordingToConfig();
@@ -769,7 +780,7 @@ core::Status AppendOnlyFileEmbeddingStore::FlushAccordingToConfig()
     // First flush in-memory write buffer to file stream
     if (!write_buffer_.Flush(active_output_stream_))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to content segment.");
+        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to embedding segment.");
     }
 
     if (!config_.flush_on_append && !config_.fsync_on_append)
