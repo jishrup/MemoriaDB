@@ -8,6 +8,7 @@
 #include "storage/common/storage_mode.hpp"
 #include "storage/disk/append_only_file_content_store.hpp"
 #include "storage/disk/append_only_file_embedding_store.hpp"
+#include "storage/disk/append_only_file_relationship_store.hpp"
 #include "storage/disk/file_store_config.hpp"
 #include "storage/disk/file_store_stats.hpp"
 
@@ -73,7 +74,13 @@ static void FileBackedWriteBenchmark(benchmark::State& state)
         content.updated_at = 100;
         content.version_number = 1;
 
-        writer.AppendContentRecord(content);
+        const memoriadb::core::Status content_status =  writer.AppendContentRecord(content);
+
+        if (!content_status.IsOk())
+        {
+            state.SkipWithError("Failed to append content record.");
+            break;
+        }
 
         memoriadb::core::EmbeddingRecord emb;
         emb.embedding_id = 0;
@@ -85,7 +92,27 @@ static void FileBackedWriteBenchmark(benchmark::State& state)
         emb.vector = MakeVector(dimension);
         emb.created_at = 100;
 
-        writer.AppendEmbeddingRecord(emb);
+        const memoriadb::core::Status embedding_status =  writer.AppendEmbeddingRecord(emb);
+
+        if (!embedding_status.IsOk())
+        {
+            state.SkipWithError("Failed to append embedding record.");
+            break;
+        }
+
+        memoriadb::core::Relationship relationship;
+        relationship.source_content_id = content.content_id;
+        relationship.target_content_id = content.content_id;
+        relationship.relationship_type = "self_reference";
+        relationship.created_at = 100;
+
+        const memoriadb::core::Status relationship_status = writer.AppendRelationship(relationship);
+
+        if (!relationship_status.IsOk())
+        {
+            state.SkipWithError("Failed to append relationship record.");
+            break;
+        }        
     }
 
     const memoriadb::core::Status flush_status = writer.Flush();
@@ -97,20 +124,23 @@ static void FileBackedWriteBenchmark(benchmark::State& state)
 
     // writer buffer stats
     const memoriadb::storage::FileStoreStats content_stats = static_cast<memoriadb::storage::AppendOnlyFileContentStore*>(content_store.get())->GetStats();
-
     const memoriadb::storage::FileStoreStats embedding_stats = static_cast<memoriadb::storage::AppendOnlyFileEmbeddingStore*>(embedding_store.get())->GetStats();
+    const memoriadb::storage::FileStoreStats relationship_stats = static_cast<memoriadb::storage::AppendOnlyFileRelationshipStore*>(relationship_store.get())->GetStats();
 
+    // content stats
     state.counters["content_append_calls"] = static_cast<double>(content_stats.write_buffer_stats.append_calls);
-
     state.counters["content_flush_calls"] = static_cast<double>(content_stats.write_buffer_stats.flush_calls);
-
-    state.counters["embedding_append_calls"] = static_cast<double>(embedding_stats.write_buffer_stats.append_calls);
-
-    state.counters["embedding_flush_calls"] = static_cast<double>(embedding_stats.write_buffer_stats.flush_calls);
-
     state.counters["content_written_bytes"] = static_cast<double>(content_stats.write_buffer_stats.written_bytes);
 
+    // embedding stats
+    state.counters["embedding_append_calls"] = static_cast<double>(embedding_stats.write_buffer_stats.append_calls);
+    state.counters["embedding_flush_calls"] = static_cast<double>(embedding_stats.write_buffer_stats.flush_calls);
     state.counters["embedding_written_bytes"] = static_cast<double>(embedding_stats.write_buffer_stats.written_bytes);
+
+    // relationship stats
+    state.counters["relationship_append_calls"] = static_cast<double>(relationship_stats.write_buffer_stats.append_calls);
+    state.counters["relationship_flush_calls"] = static_cast<double>(relationship_stats.write_buffer_stats.flush_calls);
+    state.counters["relationship_written_bytes"] = static_cast<double>(relationship_stats.write_buffer_stats.written_bytes);
 
     RemoveDirectory(path);
 }
