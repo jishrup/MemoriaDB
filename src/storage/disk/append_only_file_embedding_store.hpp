@@ -207,6 +207,30 @@ private:
      */
     core::Status FlushAccordingToConfig();
 
+    /**
+    * @brief Flushes pending write-buffer bytes into the active output stream.
+    *
+    * This only drains SegmentWriteBuffer into the stream. It does not apply
+    * std::ostream::flush or fsync durability policy.
+    *
+    * @return core::Status Flush status.
+    */
+    core::Status FlushWriteBufferToStream();
+
+    /**
+    * @brief Flushes the active output stream to the operating system.
+    *
+    * @return core::Status Flush status.
+    */
+    core::Status FlushOutputStream();
+
+    /**
+    * @brief Applies fsync to the active segment file.
+    *
+    * @return core::Status Fsync status.
+    */
+    core::Status FsyncActiveSegment();
+
     mutable std::mutex mutex_;                                                                      // Protects append path and in-memory indexes.
 
     core::TenantId tenant_id_;                                                                      // Tenant id for physical partitioning of persistent storage.

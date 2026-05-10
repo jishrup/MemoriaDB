@@ -172,9 +172,10 @@ GetRelationshipsResult AppendOnlyFileRelationshipStore::GetRelationshipsByTarget
 }
 
 /**
- * @brief Flushes buffered writes to the active segment.
+ * @brief Flushes buffered relationship writes to the active segment.
  *
- * This gives higher layers an explicit batch boundary when
+ * This is the explicit batch boundary used by MemoryWriter::Flush().
+ * It always drains the write buffer and flushes the output stream, even when
  * flush_on_append is disabled.
  *
  * @return core::Status Flush status.
@@ -183,7 +184,26 @@ core::Status AppendOnlyFileRelationshipStore::Flush()
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
-    return FlushAccordingToConfig();
+    core::Status buffer_status = FlushWriteBufferToStream();
+
+    if (!buffer_status.IsOk())
+    {
+        return buffer_status;
+    }
+
+    core::Status stream_status = FlushOutputStream();
+
+    if (!stream_status.IsOk())
+    {
+        return stream_status;
+    }
+
+    if (config_.fsync_on_append)
+    {
+        return FsyncActiveSegment();
+    }
+
+    return core::Status::Ok();
 }
 
 /**
@@ -595,19 +615,65 @@ void AppendOnlyFileRelationshipStore::IndexRelationship(const core::Relationship
     relationships_by_target_content_id_[relationship.target_content_id].push_back(relationship);
 }
 
+/**
+ * @brief Applies append-time durability behavior based on store configuration.
+ *
+ * If both flush_on_append and fsync_on_append are disabled, this method does
+ * nothing so SegmentWriteBuffer can batch multiple logical appends.
+ *
+ * @return core::Status Flush status.
+ */
 core::Status AppendOnlyFileRelationshipStore::FlushAccordingToConfig()
 {
-    // First flush in-memory write buffer to file stream
-    if (!write_buffer_.Flush(active_output_stream_))
-    {
-        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to relationship segment.");
-    }
-
     if (!config_.flush_on_append && !config_.fsync_on_append)
     {
         return core::Status::Ok();
     }
 
+    core::Status buffer_status = FlushWriteBufferToStream();
+
+    if (!buffer_status.IsOk())
+    {
+        return buffer_status;
+    }
+
+    core::Status stream_status = FlushOutputStream();
+
+    if (!stream_status.IsOk())
+    {
+        return stream_status;
+    }
+
+    if (config_.fsync_on_append)
+    {
+        return FsyncActiveSegment();
+    }
+
+    return core::Status::Ok();
+}
+
+/**
+ * @brief Flushes pending relationship write-buffer bytes into the active output stream.
+ *
+ * @return core::Status Flush status.
+ */
+core::Status AppendOnlyFileRelationshipStore::FlushWriteBufferToStream()
+{
+    if (!write_buffer_.Flush(active_output_stream_))
+    {
+        return core::Status(core::StatusCode::InternalError, "Failed to flush write buffer to relationship segment.");
+    }
+
+    return core::Status::Ok();
+}
+
+/**
+ * @brief Flushes the active relationship output stream.
+ *
+ * @return core::Status Flush status.
+ */
+core::Status AppendOnlyFileRelationshipStore::FlushOutputStream()
+{
     active_output_stream_.flush();
 
     if (!active_output_stream_.good())
@@ -615,11 +681,16 @@ core::Status AppendOnlyFileRelationshipStore::FlushAccordingToConfig()
         return core::Status(core::StatusCode::InternalError, "Failed to flush active relationship segment.");
     }
 
-    if (!config_.fsync_on_append)
-    {
-        return core::Status::Ok();
-    }
+    return core::Status::Ok();
+}
 
+/**
+ * @brief Applies fsync to the active relationship segment.
+ *
+ * @return core::Status Fsync status.
+ */
+core::Status AppendOnlyFileRelationshipStore::FsyncActiveSegment()
+{
     const int native_fd = ::open(active_segment_path_.c_str(), O_RDONLY);
 
     if (native_fd < 0)
