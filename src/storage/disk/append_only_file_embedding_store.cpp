@@ -250,6 +250,21 @@ core::Status AppendOnlyFileEmbeddingStore::Flush()
 }
 
 /**
+ * @brief Returns runtime statistics for the file-backed content store.
+ *
+ * @return FileStoreStats Current store statistics.
+ */
+FileStoreStats AppendOnlyFileContentStore::GetStats() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    FileStoreStats stats;
+    stats.write_buffer_stats = write_buffer_.GetStats();
+
+    return stats;
+}
+
+/**
  * @brief Ensures the tenant directory exists.
  *
  * @return core::Status Directory initialization status.
