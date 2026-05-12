@@ -10,6 +10,8 @@
 
 #include "core/embedding_record.hpp"
 #include "storage/common/embedding_store.hpp"
+#include "storage/disk/byte_buffer_reader.hpp"
+#include "storage/disk/byte_buffer_writer.hpp"
 #include "storage/disk/file_store_config.hpp"
 #include "storage/disk/file_store_stats.hpp"
 #include "storage/disk/segment_write_buffer.hpp"

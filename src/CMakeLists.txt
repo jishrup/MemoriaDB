@@ -13,6 +13,8 @@ add_library(memoriadb
     storage/disk/append_only_file_content_store.cpp
     storage/disk/append_only_file_embedding_store.cpp
     storage/disk/append_only_file_relationship_store.cpp
+    storage/disk/byte_buffer_reader.cpp
+    storage/disk/byte_buffer_writer.cpp
     storage/disk/file_format.cpp
     storage/disk/segment_write_buffer.cpp
 
