@@ -677,6 +677,9 @@ core::Status AppendOnlyFileEmbeddingStore::AppendRecordToActiveSegment(const cor
 /**
  * @brief Serializes an EmbeddingRecord into payload bytes.
  *
+ * This Phase 2 path writes directly into the destination byte buffer and avoids
+ * the older ostringstream -> string -> vector copy path.
+ *
  * @param record Embedding record to serialize.
  * @param payload Destination payload bytes.
  * @return core::Status Serialization status.
@@ -684,48 +687,42 @@ core::Status AppendOnlyFileEmbeddingStore::AppendRecordToActiveSegment(const cor
 core::Status AppendOnlyFileEmbeddingStore::SerializeEmbeddingRecord(const core::EmbeddingRecord& record,
                                                                     std::vector<std::uint8_t>& payload) const
 {
-    std::ostringstream output(std::ios::binary);
+    payload.clear();
 
-    if (!FileFormat::WriteValue(output, record.embedding_id) ||
-        !FileFormat::WriteValue(output, record.content_id) ||
-        !FileFormat::WriteString(output, record.embedding_space_id) ||
-        !FileFormat::WriteString(output, record.embedding_model) ||
-        !FileFormat::WriteValue(output, record.dimension) ||
-        !FileFormat::WriteValue(output, record.distance_metric) ||
-        !FileFormat::WriteString(output, record.modality_projection) ||
-        !FileFormat::WriteString(output, record.source_field))
-    {
-        return core::Status(core::StatusCode::InternalError, "Failed to serialize EmbeddingRecord header fields.");
-    }
+    const std::size_t estimated_size = sizeof(record.embedding_id) +
+                                       sizeof(record.content_id) +
+                                       sizeof(std::uint32_t) + record.embedding_space_id.size() +
+                                       sizeof(std::uint32_t) + record.embedding_model.size() +
+                                       sizeof(record.dimension) +
+                                       sizeof(record.distance_metric) +
+                                       sizeof(std::uint32_t) + record.modality_projection.size() +
+                                       sizeof(std::uint32_t) + record.source_field.size() +
+                                       sizeof(std::uint32_t) + (record.vector.size() * sizeof(float)) +
+                                       sizeof(record.created_at);
 
-    const std::uint32_t vector_length = static_cast<std::uint32_t>(record.vector.size());
+    payload.reserve(estimated_size);
 
-    if (!FileFormat::WriteValue(output, vector_length))
-    {
-        return core::Status(core::StatusCode::InternalError, "Failed to serialize EmbeddingRecord vector length.");
-    }
+    ByteBufferWriter writer(payload);
 
-    for (const float value : record.vector)
-    {
-        if (!FileFormat::WriteValue(output, value))
-        {
-            return core::Status(core::StatusCode::InternalError, "Failed to serialize EmbeddingRecord vector value.");
-        }
-    }
-
-    if (!FileFormat::WriteValue(output, record.created_at))
-    {
-        return core::Status(core::StatusCode::InternalError, "Failed to serialize EmbeddingRecord created_at.");
-    }
-
-    const std::string bytes = output.str();
-    payload.assign(bytes.begin(), bytes.end());
+    writer.WriteValue(record.embedding_id);
+    writer.WriteValue(record.content_id);
+    writer.WriteString(record.embedding_space_id);
+    writer.WriteString(record.embedding_model);
+    writer.WriteValue(record.dimension);
+    writer.WriteValue(record.distance_metric);
+    writer.WriteString(record.modality_projection);
+    writer.WriteString(record.source_field);
+    writer.WriteFloatVector(record.vector);
+    writer.WriteValue(record.created_at);
 
     return core::Status::Ok();
 }
 
 /**
  * @brief Deserializes an EmbeddingRecord from payload bytes.
+ *
+ * This Phase 2 path reads directly from the source byte buffer and avoids the
+ * older vector -> string -> istringstream copy path.
  *
  * @param payload Serialized payload bytes.
  * @param record Destination embedding record.
@@ -734,44 +731,26 @@ core::Status AppendOnlyFileEmbeddingStore::SerializeEmbeddingRecord(const core::
 core::Status AppendOnlyFileEmbeddingStore::DeserializeEmbeddingRecord(const std::vector<std::uint8_t>& payload,
                                                                       core::EmbeddingRecord& record) const
 {
-    std::string buffer(payload.begin(), payload.end());
-    std::istringstream input(buffer, std::ios::binary);
+    ByteBufferReader reader(payload);
 
-    if (!FileFormat::ReadValue(input, record.embedding_id) ||
-        !FileFormat::ReadValue(input, record.content_id) ||
-        !FileFormat::ReadString(input, record.embedding_space_id) ||
-        !FileFormat::ReadString(input, record.embedding_model) ||
-        !FileFormat::ReadValue(input, record.dimension) ||
-        !FileFormat::ReadValue(input, record.distance_metric) ||
-        !FileFormat::ReadString(input, record.modality_projection) ||
-        !FileFormat::ReadString(input, record.source_field))
+    if (!reader.ReadValue(record.embedding_id) ||
+        !reader.ReadValue(record.content_id) ||
+        !reader.ReadString(record.embedding_space_id) ||
+        !reader.ReadString(record.embedding_model) ||
+        !reader.ReadValue(record.dimension) ||
+        !reader.ReadValue(record.distance_metric) ||
+        !reader.ReadString(record.modality_projection) ||
+        !reader.ReadString(record.source_field))
     {
         return core::Status(core::StatusCode::InternalError, "Failed to deserialize EmbeddingRecord header fields.");
     }
 
-    std::uint32_t vector_length = 0;
-
-    if (!FileFormat::ReadValue(input, vector_length))
+    if (!reader.ReadFloatVector(record.vector))
     {
-        return core::Status(core::StatusCode::InternalError, "Failed to deserialize EmbeddingRecord vector length.");
+        return core::Status(core::StatusCode::InternalError, "Failed to deserialize EmbeddingRecord vector.");
     }
 
-    record.vector.clear();
-    record.vector.reserve(vector_length);
-
-    for (std::uint32_t index = 0; index < vector_length; index++)
-    {
-        float value = 0.0F;
-
-        if (!FileFormat::ReadValue(input, value))
-        {
-            return core::Status(core::StatusCode::InternalError, "Failed to deserialize EmbeddingRecord vector value.");
-        }
-
-        record.vector.push_back(value);
-    }
-
-    if (!FileFormat::ReadValue(input, record.created_at))
+    if (!reader.ReadValue(record.created_at))
     {
         return core::Status(core::StatusCode::InternalError, "Failed to deserialize EmbeddingRecord created_at.");
     }
