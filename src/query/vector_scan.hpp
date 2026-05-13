@@ -64,38 +64,6 @@ public:
                                      const std::vector<core::EmbeddingRecord>& candidates);
 
 private:
-    /**
-     * @brief Computes cosine similarity between two vectors.
-     *
-     * @param left Left vector.
-     * @param right Right vector.
-     * @return float Cosine similarity score.
-     */
-    static float ComputeCosineSimilarity(const std::vector<float>& left,
-                                         const std::vector<float>& right);
-
-    /**
-     * @brief Computes dot product between two vectors.
-     *
-     * @param left Left vector.
-     * @param right Right vector.
-     * @return float Dot product score.
-     */
-    static float ComputeDotProduct(const std::vector<float>& left,
-                                   const std::vector<float>& right);
-
-    /**
-     * @brief Computes negative squared L2 distance between two vectors.
-     *
-     * The negative value is returned so that larger scores always represent
-     * better matches during top-k ranking.
-     *
-     * @param left Left vector.
-     * @param right Right vector.
-     * @return float Negative squared L2 distance score.
-     */
-    static float ComputeNegativeL2Distance(const std::vector<float>& left,
-                                           const std::vector<float>& right);
 
     /**
      * @brief Computes the metric-specific score for a query and candidate vector.
