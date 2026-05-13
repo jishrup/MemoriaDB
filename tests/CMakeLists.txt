@@ -19,6 +19,8 @@ add_executable(memoriadb_tests
     disk/integration_file_store_restart_test.cpp
 
     integration/integration_storage_mode_query_flow_test.cpp
+
+    query/distance_kernel_test.cpp
 )
 
 target_link_libraries(memoriadb_tests
