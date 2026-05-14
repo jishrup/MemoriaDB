@@ -1,5 +1,5 @@
 # MemoriaDB Phase 2 Progress Report
-## File-Backed Storage Optimization and Performance Improvements
+## File-Backed Storage Optimization and SIMD Distance Kernel Improvements
 
 ## Completed Milestone 1A: Real Batched Append Infrastructure
 
@@ -45,9 +45,50 @@ direct vector<uint8_t> serialization/deserialization
 
 This optimization reduced unnecessary memory copies in the embedding serialization and deserialization paths.
 
-## Benchmark Improvement
+## Completed Milestone 2A: SIMD-Dispatched Cosine Distance Kernel
 
-The most important benchmark improvement was observed in:
+MemoriaDB now includes a SIMD-dispatched cosine similarity path inside the query distance kernel.
+
+The distance computation path was refactored so that:
+
+VectorScan
+    ↓
+DistanceKernel
+    ↓
+Scalar or SIMD cosine implementation
+
+This keeps `VectorScan` focused on candidate scanning, score dispatch, sorting, and top-k trimming, while `DistanceKernel` owns low-level vector math.
+
+Current SIMD behavior:
+
+ARM NEON available
+    ↓
+use NEON cosine similarity implementation
+
+ARM NEON unavailable
+    ↓
+use scalar cosine similarity fallback
+
+The scalar implementation remains the portable baseline and correctness reference.
+
+## Benchmark Environment Note
+
+All benchmark numbers shown below were measured using:
+
+Debug builds
+
+Google Benchmark on macOS/Apple Silicon may print warnings such as:
+
+Unable to determine clock rate from sysctl: hw.cpufrequency
+Failed to set thread affinity
+
+These warnings affect benchmark metadata and thread-affinity reporting, not the measured benchmark execution times.
+
+Further improvements are expected once optimized Release builds are benchmarked.
+
+## File-Backed End-to-End Benchmark Improvement
+
+The most important file-backed benchmark improvement was observed in:
 
 FileBackedEndToEndBenchmark/10000/512
 
@@ -59,13 +100,52 @@ After low-copy serialization/deserialization: ~109 ms
 
 This represents a major improvement in file-backed end-to-end execution performance.
 
-## Important Benchmark Note
+## Distance Kernel Benchmark Improvement
 
-All benchmark numbers shown above were measured using:
+A standalone distance kernel benchmark was added to isolate vector math cost from scan, sorting, and query execution overhead.
 
-Debug builds
+### Cosine Similarity Kernel
 
-Further improvements are expected once optimized Release builds are benchmarked.
+DistanceKernelCosineScalarBenchmark/512:   ~458 ns
+DistanceKernelCosineDispatchBenchmark/512: ~115 ns
+
+Approximate improvement:
+
+~4.0x faster
+
+### Full Cosine Kernel Results
+
+Scalar cosine / 128:    ~95.4 ns
+SIMD cosine / 128:      ~20.1 ns
+
+Scalar cosine / 512:    ~458 ns
+SIMD cosine / 512:      ~115 ns
+
+Scalar cosine / 1024:   ~937 ns
+SIMD cosine / 1024:     ~276 ns
+
+Scalar cosine / 1536:   ~1429 ns
+SIMD cosine / 1536:     ~440 ns
+
+## Vector Scan Benchmark Improvement
+
+The SIMD-dispatched cosine path also improved the full vector scan benchmark.
+
+### 10K Records / 512 Dimensions
+
+Before SIMD cosine dispatch: ~4.58 ms
+After SIMD cosine dispatch:  ~1.24 ms
+
+Approximate improvement:
+
+~3.7x faster
+
+### Full Vector Scan Results After SIMD Dispatch
+
+VectorScanBenchmark/1000/128:    ~24.2 µs
+VectorScanBenchmark/10000/128:   ~244.9 µs
+VectorScanBenchmark/10000/512:   ~1.24 ms
+VectorScanBenchmark/50000/512:   ~6.04 ms
 
 ## Interpretation
 
@@ -76,17 +156,19 @@ The latest benchmark results indicate that:
 - file-backed execution performance improved substantially
 - storage flush overhead is no longer the dominant bottleneck
 - serialization copies are no longer the dominant bottleneck
-- the next likely bottleneck is vector distance computation
+- scalar vector distance computation was a major bottleneck
+- SIMD-dispatched cosine similarity significantly reduces vector scan cost
+- distance kernel optimization directly translates into faster exact vector search
 
 ## Next Milestone
 
 Next Phase 2 target:
 
-Milestone 2A: SIMD / vectorized distance kernels
+Milestone 2B: cache-aware vector scan execution
 
 Initial optimization target:
 
-Cosine distance computation in the query execution path
+Reduce memory-layout and candidate-scan overhead after SIMD cosine optimization
 
 Future optimization milestones:
 
