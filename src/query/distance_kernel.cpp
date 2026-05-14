@@ -88,7 +88,10 @@ float ComputeCosineSimilarityNeon(const std::vector<float>& left,
 }  // namespace
 
 /**
- * @brief Computes cosine similarity using the best available implementation.
+ * @brief Computes cosine similarity using detected system configuration.
+ *
+ * This method caches the detected system configuration and dispatches cosine
+ * similarity computation through the appropriate execution path.
  *
  * @param left Left vector.
  * @param right Right vector.
@@ -97,11 +100,65 @@ float ComputeCosineSimilarityNeon(const std::vector<float>& left,
 float DistanceKernel::ComputeCosineSimilarity(const std::vector<float>& left,
                                               const std::vector<float>& right)
 {
+    static const config::SystemConfig detected_config = config::DetectSystemConfig();
+
+    return ComputeCosineSimilarity(left, right, detected_config);
+}
+
+/**
+ * @brief Computes cosine similarity using explicit system configuration.
+ *
+ * This method dispatches cosine similarity computation through scalar or SIMD
+ * execution depending on the configured SIMD mode and current build support.
+ *
+ * Unsupported SIMD modes automatically fall back to the scalar implementation.
+ *
+ * @param left Left vector.
+ * @param right Right vector.
+ * @param system_config System-level execution configuration.
+ * @return float Cosine similarity score.
+ */
+float DistanceKernel::ComputeCosineSimilarity(const std::vector<float>& left,
+                                              const std::vector<float>& right,
+                                              const config::SystemConfig& system_config)
+{
+    switch (system_config.simd_mode)
+    {
+        case config::SimdMode::ScalarOnly:
+        {
+            return ComputeCosineSimilarityScalar(left, right);
+        }
+
+        case config::SimdMode::Neon:
+        {
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
-    return ComputeCosineSimilarityNeon(left, right);
+            return ComputeCosineSimilarityNeon(left, right);
 #else
-    return ComputeCosineSimilarityScalar(left, right);
+            return ComputeCosineSimilarityScalar(left, right);
 #endif
+        }
+
+        case config::SimdMode::Avx2:
+        {
+            return ComputeCosineSimilarityScalar(left, right);
+        }
+
+        case config::SimdMode::Avx512:
+        {
+            return ComputeCosineSimilarityScalar(left, right);
+        }
+
+        case config::SimdMode::Auto:
+        {
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+            return ComputeCosineSimilarityNeon(left, right);
+#else
+            return ComputeCosineSimilarityScalar(left, right);
+#endif
+        }
+    }
+
+    return ComputeCosineSimilarityScalar(left, right);
 }
 
 /**

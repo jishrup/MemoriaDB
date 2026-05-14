@@ -4,6 +4,8 @@ add_library(memoriadb
 
     core/validation.cpp
 
+    config/system_config.cpp
+
     query/distance_kernel.cpp
     query/query_validation.cpp
     query/vector_scan.cpp 
