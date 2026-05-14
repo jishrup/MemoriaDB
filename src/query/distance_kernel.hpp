@@ -2,6 +2,8 @@
 
 #include <vector>
 
+#include "config/system_config.hpp"
+
 namespace memoriadb
 {
 namespace query
@@ -18,10 +20,10 @@ class DistanceKernel
 {
 public:
     /**
-     * @brief Computes cosine similarity using the best available implementation.
+     * @brief Computes cosine similarity using detected system configuration.
      *
-     * This dispatches to a SIMD implementation when supported by the target
-     * platform and falls back to the scalar implementation otherwise.
+     * This method uses DetectSystemConfig() internally and dispatches to the
+     * best available cosine implementation for the current build target.
      *
      * @param left Left vector.
      * @param right Right vector.
@@ -29,6 +31,21 @@ public:
      */
     static float ComputeCosineSimilarity(const std::vector<float>& left,
                                          const std::vector<float>& right);
+
+    /**
+     * @brief Computes cosine similarity using explicit system configuration.
+     *
+     * This overload is useful for tests, benchmarks, and future runtime
+     * configuration where callers may want to force scalar or SIMD execution.
+     *
+     * @param left Left vector.
+     * @param right Right vector.
+     * @param system_config System-level execution configuration.
+     * @return float Cosine similarity score.
+     */
+    static float ComputeCosineSimilarity(const std::vector<float>& left,
+                                         const std::vector<float>& right,
+                                         const config::SystemConfig& system_config);
 
     /**
      * @brief Computes scalar cosine similarity between two vectors.

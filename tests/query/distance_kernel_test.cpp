@@ -97,3 +97,63 @@ TEST(DistanceKernelTest, CosineSimilarityDispatchMatchesScalarImplementation)
 
     EXPECT_NEAR(dispatched_score, scalar_score, 0.00001F);
 }
+
+/**
+ * @brief Verifies explicit scalar-only config uses scalar-compatible cosine output.
+ */
+TEST(DistanceKernelTest, CosineSimilaritySupportsScalarOnlySystemConfig)
+{
+    const std::vector<float> left =
+    {
+        0.10F, 0.20F, 0.30F, 0.40F,
+        0.50F, 0.60F, 0.70F
+    };
+
+    const std::vector<float> right =
+    {
+        0.70F, 0.60F, 0.50F, 0.40F,
+        0.30F, 0.20F, 0.10F
+    };
+
+    config::SystemConfig system_config;
+    system_config.simd_mode = config::SimdMode::ScalarOnly;
+
+    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+
+    const float configured_score = query::DistanceKernel::ComputeCosineSimilarity(left,
+                                                                                  right,
+                                                                                  system_config);
+
+    EXPECT_NEAR(configured_score, scalar_score, 0.00001F);
+}
+
+/**
+ * @brief Verifies explicit auto config produces scalar-compatible cosine output.
+ */
+TEST(DistanceKernelTest, CosineSimilaritySupportsAutoSystemConfig)
+{
+    const std::vector<float> left =
+    {
+        1.0F, 2.0F, 3.0F, 4.0F,
+        5.0F, 6.0F, 7.0F, 8.0F,
+        9.0F
+    };
+
+    const std::vector<float> right =
+    {
+        9.0F, 8.0F, 7.0F, 6.0F,
+        5.0F, 4.0F, 3.0F, 2.0F,
+        1.0F
+    };
+
+    config::SystemConfig system_config;
+    system_config.simd_mode = config::SimdMode::Auto;
+
+    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+
+    const float configured_score = query::DistanceKernel::ComputeCosineSimilarity(left,
+                                                                                  right,
+                                                                                  system_config);
+
+    EXPECT_NEAR(configured_score, scalar_score, 0.00001F);
+}
