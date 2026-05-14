@@ -59,7 +59,7 @@ float VectorScan::ComputeScore(const QueryRequest& request,
     {
         case core::DistanceMetric::Cosine:
         {
-            return DistanceKernel::ComputeCosineSimilarityScalar(request.query_vector, candidate.vector);
+            return DistanceKernel::ComputeCosineSimilarity(request.query_vector, candidate.vector);
         }
 
         case core::DistanceMetric::L2:

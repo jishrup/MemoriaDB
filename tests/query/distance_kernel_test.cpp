@@ -71,3 +71,29 @@ TEST(DistanceKernelTest, NegativeL2DistanceComputesExpectedScore)
 
     EXPECT_NEAR(score, -14.0F, 0.00001F);
 }
+
+/**
+ * @brief Verifies dispatched cosine similarity matches scalar cosine similarity.
+ */
+TEST(DistanceKernelTest, CosineSimilarityDispatchMatchesScalarImplementation)
+{
+    const std::vector<float> left =
+    {
+        0.10F, 0.20F, 0.30F, 0.40F,
+        0.50F, 0.60F, 0.70F, 0.80F,
+        0.90F, 1.00F, 1.10F
+    };
+
+    const std::vector<float> right =
+    {
+        1.10F, 1.00F, 0.90F, 0.80F,
+        0.70F, 0.60F, 0.50F, 0.40F,
+        0.30F, 0.20F, 0.10F
+    };
+
+    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+
+    const float dispatched_score = query::DistanceKernel::ComputeCosineSimilarity(left, right);
+
+    EXPECT_NEAR(dispatched_score, scalar_score, 0.00001F);
+}
