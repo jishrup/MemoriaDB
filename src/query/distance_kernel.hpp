@@ -8,15 +8,28 @@ namespace query
 {
 
 /**
- * @brief Provides scalar distance and similarity kernels for vector search.
+ * @brief Provides distance and similarity kernels for vector search.
  *
- * This separates low-level vector math from VectorScan so Phase 2 SIMD kernels
- * can be added without changing query execution, filtering, ranking, or result
- * construction logic.
+ * DistanceKernel separates low-level vector math from VectorScan so Phase 2
+ * SIMD kernels can be added without changing query execution, filtering,
+ * ranking, or result construction logic.
  */
 class DistanceKernel
 {
 public:
+    /**
+     * @brief Computes cosine similarity using the best available implementation.
+     *
+     * This dispatches to a SIMD implementation when supported by the target
+     * platform and falls back to the scalar implementation otherwise.
+     *
+     * @param left Left vector.
+     * @param right Right vector.
+     * @return float Cosine similarity score.
+     */
+    static float ComputeCosineSimilarity(const std::vector<float>& left,
+                                         const std::vector<float>& right);
+
     /**
      * @brief Computes scalar cosine similarity between two vectors.
      *

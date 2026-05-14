@@ -91,7 +91,36 @@ static void DistanceKernelNegativeL2ScalarBenchmark(benchmark::State& state)
     state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(dimension));
 }
 
+/**
+ * @brief Benchmarks dispatched cosine similarity kernel.
+ *
+ * @param state Google Benchmark state.
+ */
+static void DistanceKernelCosineDispatchBenchmark(benchmark::State& state)
+{
+    const std::size_t dimension = static_cast<std::size_t>(state.range(0));
+
+    const std::vector<float> left = MakeVector(dimension, 0);
+    const std::vector<float> right = MakeVector(dimension, 3);
+
+    for (auto _ : state)
+    {
+        float score =
+            memoriadb::query::DistanceKernel::ComputeCosineSimilarity(left, right);
+
+        benchmark::DoNotOptimize(score);
+    }
+
+    state.SetItemsProcessed(state.iterations() * static_cast<int64_t>(dimension));
+}
+
 BENCHMARK(DistanceKernelCosineScalarBenchmark)
+    ->Arg(128)
+    ->Arg(512)
+    ->Arg(1024)
+    ->Arg(1536);
+
+BENCHMARK(DistanceKernelCosineDispatchBenchmark)
     ->Arg(128)
     ->Arg(512)
     ->Arg(1024)
