@@ -46,3 +46,7 @@ add_memoriadb_benchmark(file_backed_write_benchmark
 add_memoriadb_benchmark(storage_mode_end_to_end_benchmark
     storage_mode_end_to_end_benchmark.cpp
 )
+
+add_memoriadb_benchmark(distance_kernel_benchmark
+    distance_kernel_benchmark.cpp
+)
