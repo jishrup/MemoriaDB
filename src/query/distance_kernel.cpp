@@ -11,8 +11,8 @@ namespace query
 /**
  * @brief Computes scalar cosine similarity between two vectors.
  *
- * The query validation path already verifies compatible dimensions before scan
- * execution, so this kernel assumes equal vector sizes.
+ * The query path validates vector dimension compatibility before scan
+ * execution, so this scalar kernel assumes both vectors have equal size.
  *
  * @param left Left vector.
  * @param right Right vector.
@@ -63,8 +63,8 @@ float DistanceKernel::ComputeDotProductScalar(const std::vector<float>& left,
 /**
  * @brief Computes scalar negative squared L2 distance between two vectors.
  *
- * Negative distance is returned so the existing ranking rule remains unchanged:
- * larger score means better result.
+ * Negative distance is returned so the existing ranking contract remains
+ * unchanged: larger score means better match.
  *
  * @param left Left vector.
  * @param right Right vector.
