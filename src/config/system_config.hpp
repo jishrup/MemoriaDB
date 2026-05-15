@@ -1,16 +1,12 @@
 #pragma once
 
+#include <cstddef>
+
 namespace memoriadb
 {
 namespace config
 {
 
-/**
- * @brief Defines SIMD execution mode for hardware-aware query execution.
- *
- * Auto allows MemoriaDB to select the best supported implementation for the
- * current machine. ScalarOnly disables SIMD and forces portable scalar kernels.
- */
 enum class SimdMode
 {
     Auto,
@@ -21,26 +17,27 @@ enum class SimdMode
 };
 
 /**
+ * @brief Describes detected cache topology for the current machine.
+ */
+struct CacheConfig
+{
+    std::size_t l1_data_cache_bytes {0};
+    std::size_t l1_instruction_cache_bytes {0};
+    std::size_t l2_cache_bytes {0};
+    std::size_t l3_cache_bytes {0};
+    std::size_t cache_line_bytes {64};
+};
+
+/**
  * @brief Stores global system-level execution configuration.
- *
- * SystemConfig owns hardware and execution feature choices. It intentionally
- * does not include storage-specific settings such as segment size, write buffer
- * size, or fsync behavior.
  */
 struct SystemConfig
 {
     SimdMode simd_mode {SimdMode::Auto};
+    CacheConfig cache_config {};
+    std::size_t hardware_threads {1};
 };
 
-/**
- * @brief Detects default system configuration for the current build target.
- *
- * Phase 2 starts with compile-time SIMD detection. Later phases can extend this
- * with runtime CPU feature detection, cache topology, thread count, NUMA, and
- * GPU capability discovery.
- *
- * @return SystemConfig Detected system configuration.
- */
 SystemConfig DetectSystemConfig();
 
 }  // namespace config

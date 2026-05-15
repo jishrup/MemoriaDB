@@ -20,6 +20,20 @@ TEST(SystemConfigTest, DetectSystemConfigReturnsValidSimdMode)
     EXPECT_TRUE(valid_mode);
 }
 
+
+/**
+ * @brief Verifies the auto hardware toplogy.
+ */
+TEST(SystemConfigTest, DetectSystemConfigReturnsUsableHardwareTopology)
+{
+    const config::SystemConfig system_config = config::DetectSystemConfig();
+
+    EXPECT_GT(system_config.hardware_threads, 0);
+    EXPECT_GT(system_config.cache_config.l1_data_cache_bytes, 0);
+    EXPECT_GT(system_config.cache_config.l2_cache_bytes, 0);
+    EXPECT_GT(system_config.cache_config.cache_line_bytes, 0);
+}
+
 /**
  * @brief Verifies default-constructed system config uses automatic SIMD mode.
  */
