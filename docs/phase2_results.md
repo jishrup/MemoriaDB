@@ -147,6 +147,68 @@ VectorScanBenchmark/10000/128:   ~244.9 µs
 VectorScanBenchmark/10000/512:   ~1.24 ms
 VectorScanBenchmark/50000/512:   ~6.04 ms
 
+## Experimental Phase 2B Prefetch Evaluation
+
+After SIMD cosine optimization, an experimental vector scan prefetch path was tested.
+
+The goal was to check whether prefetching upcoming candidate vectors could reduce memory-access stalls during exact scan execution.
+
+### Hardcoded Prefetch Distance Evaluation
+
+The first experiment used:
+
+prefetch_distance = 4
+
+Benchmark results:
+
+VectorScanBenchmark/1000/128:             ~24.8 µs
+VectorScanBenchmark/10000/128:            ~255.2 µs
+VectorScanBenchmark/10000/512:            ~1.23 ms
+VectorScanBenchmark/50000/512:            ~5.78 ms
+VectorScanLargeWorkingSetBenchmark/100000/512: ~17.89 ms
+
+Observation:
+
+Small or inconsistent improvement.
+No clear benefit across all workloads.
+
+### Cache-Line-Aware Prefetch Distance Evaluation
+
+The second experiment used a cache-line-aware heuristic based on:
+
+vector dimension
+cache line size
+cache lines per vector
+
+Benchmark results:
+
+VectorScanBenchmark/1000/128:             ~31.1 µs
+VectorScanBenchmark/10000/128:            ~257.5 µs
+VectorScanBenchmark/10000/512:            ~1.23 ms
+VectorScanBenchmark/50000/512:            ~5.79 ms
+VectorScanLargeWorkingSetBenchmark/100000/512: ~19.14 ms
+
+Observation:
+
+The adaptive prefetch heuristic did not improve performance and regressed some workloads.
+
+### Final Post-Prefetch Baseline
+
+The experimental prefetch path was removed from `VectorScan`.
+
+Final benchmark results after removing prefetch:
+
+VectorScanBenchmark/1000/128:             ~25.2 µs
+VectorScanBenchmark/10000/128:            ~252.8 µs
+VectorScanBenchmark/10000/512:            ~1.24 ms
+VectorScanBenchmark/50000/512:            ~5.96 ms
+VectorScanLargeWorkingSetBenchmark/100000/512: ~18.52 ms
+
+Conclusion:
+
+Manual vector prefetching is not currently justified.
+SystemConfig hardware topology detection remains useful for future cache-aware planning, but VectorScan should not use prefetching until a stronger layout-oriented optimization is introduced.
+
 ## Interpretation
 
 The latest benchmark results indicate that:
@@ -159,6 +221,10 @@ The latest benchmark results indicate that:
 - scalar vector distance computation was a major bottleneck
 - SIMD-dispatched cosine similarity significantly reduces vector scan cost
 - distance kernel optimization directly translates into faster exact vector search
+- experimental prefetching did not produce consistent gains after SIMD optimization
+- VectorScan was reverted to the clean SIMD distance path without prefetch overhead
+- hardware topology detection remains available for future cache-aware planning
+- the next Phase 2B work should focus on layout-oriented scan improvements rather than manual prefetching
 
 ## Next Milestone
 
