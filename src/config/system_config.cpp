@@ -102,5 +102,42 @@ SystemConfig DetectSystemConfig()
     return config;
 }
 
+/**
+ * @brief Computes cache-aware prefetch distance for vector scan workloads.
+ *
+ * The heuristic uses vector byte width and cache line size to choose a small
+ * forward prefetch window. Small vectors avoid aggressive prefetching because
+ * they are cheap to access and prefetching too far ahead can add overhead.
+ *
+ * Larger vectors get a slightly larger prefetch distance because each candidate
+ * spans more cache lines and benefits more from overlapping memory access.
+ *
+ * @param dimension Vector dimension.
+ * @param system_config Detected system configuration.
+ * @return std::size_t Candidate prefetch distance.
+ */
+std::size_t ComputeVectorScanPrefetchDistance(std::size_t dimension, const SystemConfig& system_config)
+{
+    const std::size_t vector_bytes = dimension * sizeof(float);
+
+    const std::size_t cache_line_bytes = system_config.cache_config.cache_line_bytes == 0 ? 64 : system_config.cache_config.cache_line_bytes;
+
+    const std::size_t cache_lines_per_vector = (vector_bytes + cache_line_bytes - 1) / cache_line_bytes;
+
+    std::size_t prefetch_distance = cache_lines_per_vector / 8;
+
+    if (prefetch_distance < 1)
+    {
+        prefetch_distance = 1;
+    }
+
+    if (prefetch_distance > 8)
+    {
+        prefetch_distance = 8;
+    }
+
+    return prefetch_distance;
+}
+
 }  // namespace config
 }  // namespace memoriadb

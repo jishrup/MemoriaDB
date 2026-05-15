@@ -43,3 +43,33 @@ TEST(SystemConfigTest, DefaultSystemConfigUsesAutoSimdMode)
 
     EXPECT_EQ(system_config.simd_mode, config::SimdMode::Auto);
 }
+
+/**
+ * @brief Verifies vector scan prefetch distance adapts to vector dimension.
+ */
+TEST(SystemConfigTest, VectorScanPrefetchDistanceAdaptsToDimension)
+{
+    config::SystemConfig system_config;
+    system_config.cache_config.cache_line_bytes = 64;
+
+    const std::size_t small_distance = config::ComputeVectorScanPrefetchDistance(128, system_config);
+
+    const std::size_t large_distance = config::ComputeVectorScanPrefetchDistance(512, system_config);
+
+    EXPECT_GE(small_distance, 1);
+    EXPECT_GE(large_distance, small_distance);
+}
+
+/**
+ * @brief Verifies vector scan prefetch distance remains bounded.
+ */
+TEST(SystemConfigTest, VectorScanPrefetchDistanceRemainsBounded)
+{
+    config::SystemConfig system_config;
+    system_config.cache_config.cache_line_bytes = 64;
+
+    const std::size_t prefetch_distance = config::ComputeVectorScanPrefetchDistance(4096, system_config);
+
+    EXPECT_GE(prefetch_distance, 1);
+    EXPECT_LE(prefetch_distance, 8);
+}

@@ -6,30 +6,18 @@
 
 #include "core/embedding_record.hpp"
 #include "core/status.hpp"
+#include "config/system_config.hpp"
 #include "query/query_request.hpp"
 
 namespace
 {
-
-/**
- * @brief Number of candidates ahead to prefetch during vector scan.
- *
- * A small forward-prefetch distance helps overlap memory access latency with
- * current SIMD distance computation without excessively polluting caches.
- */
-constexpr std::size_t kPrefetchDistance = 4;
-
 /**
  * @brief Prefetches embedding vector memory for upcoming scan candidates.
- *
- * This is a lightweight Phase 2B cache-aware optimization intended to reduce
- * memory-access stalls during exact vector scan execution.
  *
  * @param candidates Candidate embedding records.
  * @param index Candidate index to prefetch.
  */
-void PrefetchCandidateVector(const std::vector<memoriadb::core::EmbeddingRecord>& candidates,
-                             std::size_t index)
+void PrefetchCandidateVector(const std::vector<memoriadb::core::EmbeddingRecord>& candidates, std::size_t index)
 {
     if (index >= candidates.size())
     {
@@ -42,7 +30,6 @@ void PrefetchCandidateVector(const std::vector<memoriadb::core::EmbeddingRecord>
     __builtin_prefetch(vector_data, 0, 1);
 #endif
 }
-
 }  // namespace
 
 namespace memoriadb

@@ -25,9 +25,13 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
 
     response.results.reserve(candidates.size());
 
+    const config::SystemConfig system_config = config::DetectSystemConfig();
+
+    const std::size_t prefetch_distance = config::ComputeVectorScanPrefetchDistance(request.dimension, system_config);
+
     for (std::size_t index = 0; index < candidates.size(); index++)
     {
-        PrefetchCandidateVector(candidates, index + kPrefetchDistance);
+        PrefetchCandidateVector(candidates, index + prefetch_distance);
 
         const core::EmbeddingRecord& candidate = candidates[index];
 

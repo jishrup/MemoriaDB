@@ -40,5 +40,14 @@ struct SystemConfig
 
 SystemConfig DetectSystemConfig();
 
+/**
+ * @brief Computes cache-aware prefetch distance for vector scan workloads.
+ *
+ * @param dimension Vector dimension.
+ * @param system_config Detected system configuration.
+ * @return std::size_t Candidate prefetch distance.
+ */
+std::size_t ComputeVectorScanPrefetchDistance(std::size_t dimension, const SystemConfig& system_config);
+
 }  // namespace config
 }  // namespace memoriadb
