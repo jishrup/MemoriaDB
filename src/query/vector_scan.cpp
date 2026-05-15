@@ -25,8 +25,12 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
 
     response.results.reserve(candidates.size());
 
-    for (const core::EmbeddingRecord& candidate : candidates)
+    for (std::size_t index = 0; index < candidates.size(); index++)
     {
+        PrefetchCandidateVector(candidates, index + kPrefetchDistance);
+
+        const core::EmbeddingRecord& candidate = candidates[index];
+
         VectorScanResult result;
         result.embedding_id = candidate.embedding_id;
         result.content_id = candidate.content_id;
