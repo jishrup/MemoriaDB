@@ -10,6 +10,7 @@ add_library(memoriadb
     query/query_validation.cpp
     query/vector_scan.cpp 
     query/query_engine_impl.cpp
+    query/vector_block_builder.cpp
 
     storage/common/storage_factory.cpp
 
