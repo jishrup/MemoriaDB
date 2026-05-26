@@ -24,6 +24,7 @@ add_executable(memoriadb_tests
 
     query/distance_kernel_test.cpp
     query/vector_scan_top_k_test.cpp
+    query/vector_block_builder_test.cpp
 )
 
 target_link_libraries(memoriadb_tests
