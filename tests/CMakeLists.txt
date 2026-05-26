@@ -10,7 +10,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(memoriadb_tests
     config/system_config_test.cpp
-    
+
     memory/smoke_query_engine_test.cpp
 
     disk/file_store_stats_test.cpp
@@ -23,6 +23,7 @@ add_executable(memoriadb_tests
     integration/integration_storage_mode_query_flow_test.cpp
 
     query/distance_kernel_test.cpp
+    query/vector_scan_top_k_test.cpp
 )
 
 target_link_libraries(memoriadb_tests
