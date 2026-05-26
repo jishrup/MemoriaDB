@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <limits>
+#include <queue>
+#include <vector>
 
 #include "query/distance_kernel.hpp"
 
@@ -9,6 +11,44 @@ namespace memoriadb
 {
 namespace query
 {
+namespace
+{
+
+/**
+ * @brief Comparator that keeps the worst result at the top of the heap.
+ *
+ * The bounded top-k heap needs quick access to the current worst retained
+ * result. If a newly scanned result is better than that worst retained result,
+ * the heap replaces it.
+ */
+struct WorstResultFirstComparator
+{
+    /**
+     * @brief Returns true if left should be ordered after right in the heap.
+     *
+     * std::priority_queue keeps the highest-priority element at top. By using
+     * VectorScan::IsBetterResult-style ordering inverted through this comparator,
+     * the top of the heap becomes the worst result among the currently retained
+     * top-k candidates.
+     *
+     * @param left Left scan result.
+     * @param right Right scan result.
+     * @return true If left is better than right.
+     * @return false Otherwise.
+     */
+    bool operator()(const VectorScanResult& left, 
+                    const VectorScanResult& right) const
+    {
+        if (left.score != right.score)
+        {
+            return left.score > right.score;
+        }
+
+        return left.embedding_id < right.embedding_id;
+    }
+};
+
+}  // namespace
 
 /**
  * @brief Executes exact vector scan over the provided embeddings.
@@ -23,7 +63,12 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
     VectorScanResponse response;
     response.status = core::Status::Ok();
 
-    response.results.reserve(candidates.size());
+    if (request.top_k == 0 || candidates.empty())
+    {
+        return response;
+    }
+
+    std::priority_queue<VectorScanResult, std::vector<VectorScanResult>, WorstResultFirstComparator> top_results;
 
     for (std::size_t index = 0; index < candidates.size(); index++)
     {
@@ -34,15 +79,30 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
         result.content_id = candidate.content_id;
         result.score = ComputeScore(request, candidate);
 
-        response.results.push_back(result);
+        if (top_results.size() < request.top_k)
+        {
+            top_results.push(result);
+            continue;
+        }
+
+        const VectorScanResult& current_worst_result = top_results.top();
+
+        if (IsBetterResult(result, current_worst_result))
+        {
+            top_results.pop();
+            top_results.push(result);
+        }
+    }
+
+    response.results.reserve(top_results.size());
+
+    while (!top_results.empty())
+    {
+        response.results.push_back(top_results.top());
+        top_results.pop();
     }
 
     std::sort(response.results.begin(), response.results.end(), IsBetterResult);
-
-    if (response.results.size() > request.top_k)
-    {
-        response.results.resize(request.top_k);
-    }
 
     return response;
 }
