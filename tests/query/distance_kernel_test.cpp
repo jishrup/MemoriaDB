@@ -15,7 +15,7 @@ TEST(DistanceKernelTest, CosineSimilarityReturnsOneForIdenticalVectors)
     const std::vector<float> left = {1.0F, 2.0F, 3.0F};
     const std::vector<float> right = {1.0F, 2.0F, 3.0F};
 
-    const float score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+    const float score = query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     EXPECT_NEAR(score, 1.0F, 0.00001F);
 }
@@ -28,7 +28,7 @@ TEST(DistanceKernelTest, CosineSimilarityReturnsZeroForOrthogonalVectors)
     const std::vector<float> left = {1.0F, 0.0F, 0.0F};
     const std::vector<float> right = {0.0F, 1.0F, 0.0F};
 
-    const float score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+    const float score = query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     EXPECT_NEAR(score, 0.0F, 0.00001F);
 }
@@ -41,7 +41,7 @@ TEST(DistanceKernelTest, CosineSimilarityReturnsNegativeInfinityForZeroVector)
     const std::vector<float> left = {0.0F, 0.0F, 0.0F};
     const std::vector<float> right = {1.0F, 2.0F, 3.0F};
 
-    const float score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+    const float score = query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     EXPECT_EQ(score, -std::numeric_limits<float>::infinity());
 }
@@ -54,7 +54,7 @@ TEST(DistanceKernelTest, DotProductComputesExpectedScore)
     const std::vector<float> left = {1.0F, 2.0F, 3.0F};
     const std::vector<float> right = {4.0F, 5.0F, 6.0F};
 
-    const float score = query::DistanceKernel::ComputeDotProductScalar(left, right);
+    const float score = query::DistanceKernel::ComputeDotProductScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     EXPECT_NEAR(score, 32.0F, 0.00001F);
 }
@@ -67,7 +67,7 @@ TEST(DistanceKernelTest, NegativeL2DistanceComputesExpectedScore)
     const std::vector<float> left = {1.0F, 2.0F, 3.0F};
     const std::vector<float> right = {2.0F, 4.0F, 6.0F};
 
-    const float score = query::DistanceKernel::ComputeNegativeL2DistanceScalar(left, right);
+    const float score = query::DistanceKernel::ComputeNegativeL2DistanceScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     EXPECT_NEAR(score, -14.0F, 0.00001F);
 }
@@ -91,7 +91,7 @@ TEST(DistanceKernelTest, CosineSimilarityDispatchMatchesScalarImplementation)
         0.30F, 0.20F, 0.10F
     };
 
-    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     const float dispatched_score = query::DistanceKernel::ComputeCosineSimilarity(left, right);
 
@@ -118,7 +118,7 @@ TEST(DistanceKernelTest, CosineSimilaritySupportsScalarOnlySystemConfig)
     config::SystemConfig system_config;
     system_config.simd_mode = config::SimdMode::ScalarOnly;
 
-    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     const float configured_score = query::DistanceKernel::ComputeCosineSimilarity(left,
                                                                                   right,
@@ -149,7 +149,7 @@ TEST(DistanceKernelTest, CosineSimilaritySupportsAutoSystemConfig)
     config::SystemConfig system_config;
     system_config.simd_mode = config::SimdMode::Auto;
 
-    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+    const float scalar_score = query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 
     const float configured_score = query::DistanceKernel::ComputeCosineSimilarity(left,
                                                                                   right,

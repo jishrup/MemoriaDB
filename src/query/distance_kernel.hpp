@@ -48,34 +48,40 @@ public:
                                          const config::SystemConfig& system_config);
 
     /**
-     * @brief Computes scalar cosine similarity between two vectors.
+     * @brief Computes scalar cosine similarity using raw vector pointers.
      *
-     * @param left Left vector.
-     * @param right Right vector.
+     * @param left Left vector pointer.
+     * @param right Right vector pointer.
+     * @param dimension Vector dimension.
      * @return float Cosine similarity score.
      */
-    static float ComputeCosineSimilarityScalar(const std::vector<float>& left,
-                                               const std::vector<float>& right);
+    static float ComputeCosineSimilarityScalar(const float* left,
+                                               const float* right,
+                                               std::uint32_t dimension);
 
     /**
-     * @brief Computes scalar dot product between two vectors.
+     * @brief Computes scalar dot product using raw vector pointers.
      *
-     * @param left Left vector.
-     * @param right Right vector.
+     * @param left Left vector pointer.
+     * @param right Right vector pointer.
+     * @param dimension Vector dimension.
      * @return float Dot product score.
      */
-    static float ComputeDotProductScalar(const std::vector<float>& left,
-                                         const std::vector<float>& right);
+    static float ComputeDotProductScalar(const float* left,
+                                         const float* right,
+                                         std::uint32_t dimension);
 
     /**
-     * @brief Computes scalar negative squared L2 distance between two vectors.
+     * @brief Computes scalar negative squared L2 distance using raw vector pointers.
      *
-     * @param left Left vector.
-     * @param right Right vector.
+     * @param left Left vector pointer.
+     * @param right Right vector pointer.
+     * @param dimension Vector dimension.
      * @return float Negative squared L2 distance score.
      */
-    static float ComputeNegativeL2DistanceScalar(const std::vector<float>& left,
-                                                 const std::vector<float>& right);
+    static float ComputeNegativeL2DistanceScalar(const float* left,
+                                                 const float* right,
+                                                 std::uint32_t dimension);
 };
 
 }  // namespace query

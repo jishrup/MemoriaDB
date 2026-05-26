@@ -126,7 +126,7 @@ float DistanceKernel::ComputeCosineSimilarity(const std::vector<float>& left,
     {
         case config::SimdMode::ScalarOnly:
         {
-            return ComputeCosineSimilarityScalar(left, right);
+            return ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
         }
 
         case config::SimdMode::Neon:
@@ -134,18 +134,18 @@ float DistanceKernel::ComputeCosineSimilarity(const std::vector<float>& left,
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
             return ComputeCosineSimilarityNeon(left, right);
 #else
-            return ComputeCosineSimilarityScalar(left, right);
+            return ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 #endif
         }
 
         case config::SimdMode::Avx2:
         {
-            return ComputeCosineSimilarityScalar(left, right);
+            return ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
         }
 
         case config::SimdMode::Avx512:
         {
-            return ComputeCosineSimilarityScalar(left, right);
+            return ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
         }
 
         case config::SimdMode::Auto:
@@ -153,32 +153,31 @@ float DistanceKernel::ComputeCosineSimilarity(const std::vector<float>& left,
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
             return ComputeCosineSimilarityNeon(left, right);
 #else
-            return ComputeCosineSimilarityScalar(left, right);
+            return ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 #endif
         }
     }
 
-    return ComputeCosineSimilarityScalar(left, right);
+    return ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
 }
 
 /**
- * @brief Computes scalar cosine similarity between two vectors.
+ * @brief Computes scalar cosine similarity using raw vector pointers.
  *
- * The query path validates vector dimension compatibility before scan
- * execution, so this scalar kernel assumes both vectors have equal size.
- *
- * @param left Left vector.
- * @param right Right vector.
+ * @param left Left vector pointer.
+ * @param right Right vector pointer.
+ * @param dimension Vector dimension.
  * @return float Cosine similarity score.
  */
-float DistanceKernel::ComputeCosineSimilarityScalar(const std::vector<float>& left,
-                                                    const std::vector<float>& right)
+float DistanceKernel::ComputeCosineSimilarityScalar(const float* left,
+                                                    const float* right,
+                                                    std::uint32_t dimension)
 {
     float dot_product = 0.0F;
     float left_norm = 0.0F;
     float right_norm = 0.0F;
 
-    for (std::size_t index = 0; index < left.size(); index++)
+    for (std::uint32_t index = 0; index < dimension; index++)
     {
         dot_product += left[index] * right[index];
         left_norm += left[index] * left[index];
@@ -194,47 +193,49 @@ float DistanceKernel::ComputeCosineSimilarityScalar(const std::vector<float>& le
 }
 
 /**
- * @brief Computes scalar dot product between two vectors.
+ * @brief Computes scalar dot product using raw vector pointers.
  *
- * @param left Left vector.
- * @param right Right vector.
+ * @param left Left vector pointer.
+ * @param right Right vector pointer.
+ * @param dimension Vector dimension.
  * @return float Dot product score.
  */
-float DistanceKernel::ComputeDotProductScalar(const std::vector<float>& left,
-                                              const std::vector<float>& right)
+float DistanceKernel::ComputeDotProductScalar(const float* left,
+                                              const float* right,
+                                              std::uint32_t dimension)
 {
-    float dot_product = 0.0F;
+    float result = 0.0F;
 
-    for (std::size_t index = 0; index < left.size(); index++)
+    for (std::uint32_t index = 0; index < dimension; index++)
     {
-        dot_product += left[index] * right[index];
+        result += left[index] * right[index];
     }
 
-    return dot_product;
+    return result;
 }
 
 /**
- * @brief Computes scalar negative squared L2 distance between two vectors.
+ * @brief Computes scalar negative squared L2 distance using raw vector pointers.
  *
- * Negative distance is returned so the existing ranking contract remains
- * unchanged: larger score means better match.
- *
- * @param left Left vector.
- * @param right Right vector.
+ * @param left Left vector pointer.
+ * @param right Right vector pointer.
+ * @param dimension Vector dimension.
  * @return float Negative squared L2 distance score.
  */
-float DistanceKernel::ComputeNegativeL2DistanceScalar(const std::vector<float>& left,
-                                                      const std::vector<float>& right)
+float DistanceKernel::ComputeNegativeL2DistanceScalar(const float* left,
+                                                      const float* right,
+                                                      std::uint32_t dimension)
 {
-    float squared_distance = 0.0F;
+    float result = 0.0F;
 
-    for (std::size_t index = 0; index < left.size(); index++)
+    for (std::uint32_t index = 0; index < dimension; index++)
     {
         const float difference = left[index] - right[index];
-        squared_distance += difference * difference;
+
+        result += difference * difference;
     }
 
-    return -squared_distance;
+    return -result;
 }
 
 }  // namespace query

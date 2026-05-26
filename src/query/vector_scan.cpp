@@ -173,21 +173,42 @@ VectorScanResponse VectorScan::SearchBlock(const QueryRequest& request,
                         std::vector<VectorScanResult>,
                         WorstResultFirstComparator> top_results;
 
-    std::vector<float> candidate_vector;
-    candidate_vector.resize(block.dimension);
-
     for (std::size_t vector_index = 0; vector_index < block.vector_count; vector_index++)
     {
         const std::size_t vector_offset = vector_index * static_cast<std::size_t>(block.dimension);
 
-        std::copy(block.vector_data.begin() + static_cast<std::ptrdiff_t>(vector_offset),
-                  block.vector_data.begin() + static_cast<std::ptrdiff_t>(vector_offset + block.dimension),
-                  candidate_vector.begin());
+        const float* candidate_vector = block.vector_data.data() + vector_offset;
 
         VectorScanResult result;
         result.embedding_id = block.embedding_ids[vector_index];
         result.content_id = block.content_ids[vector_index];
-        result.score = ComputeScoreForVector(request, candidate_vector);
+
+        switch (request.distance_metric)
+        {
+            case core::DistanceMetric::Cosine:
+            {
+                result.score = DistanceKernel::ComputeCosineSimilarityScalar(request.query_vector.data(),
+                                                                             candidate_vector,
+                                                                             block.dimension);
+                break;
+            }
+
+            case core::DistanceMetric::L2:
+            {
+                result.score = DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector.data(),
+                                                                               candidate_vector,
+                                                                               block.dimension);
+                break;
+            }
+
+            case core::DistanceMetric::DotProduct:
+            {
+                result.score = DistanceKernel::ComputeDotProductScalar(request.query_vector.data(),
+                                                                       candidate_vector,
+                                                                       block.dimension);
+                break;
+            }
+        }
 
         InsertIntoTopKHeap(result, request.top_k, top_results);
     }
@@ -229,12 +250,12 @@ float VectorScan::ComputeScoreForVector(const QueryRequest& request,
 
         case core::DistanceMetric::L2:
         {
-            return DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector, vector);
+            return DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector.data(), vector.data(), static_cast<std::uint32_t>(request.query_vector.size()));
         }
 
         case core::DistanceMetric::DotProduct:
         {
-            return DistanceKernel::ComputeDotProductScalar(request.query_vector, vector);
+            return DistanceKernel::ComputeDotProductScalar(request.query_vector.data(), vector.data(), static_cast<std::uint32_t>(request.query_vector.size()));
         }
     }
 
