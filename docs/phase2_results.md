@@ -209,6 +209,33 @@ Conclusion:
 Manual vector prefetching is not currently justified.
 SystemConfig hardware topology detection remains useful for future cache-aware planning, but VectorScan should not use prefetching until a stronger layout-oriented optimization is introduced.
 
+## Bounded Top-K Vector Scan Optimization
+
+After SIMD cosine optimization and prefetch evaluation, VectorScan was updated to avoid materializing every candidate result before ranking.
+
+Previous behavior:
+
+scan all candidates
+store all scan results
+sort all scan results
+resize to top_k
+
+Optimized behavior:
+
+scan all candidates
+keep only best top_k results in bounded heap
+sort only final top_k results
+
+This reduces temporary result storage, full-result sorting cost, and scan-side memory pressure.
+
+Benchmark Results
+
+VectorScanBenchmark/1000/128:             ~25.2 µs → ~23.2 µs
+VectorScanBenchmark/10000/128:            ~252.8 µs → ~228.9 µs
+VectorScanBenchmark/10000/512:            ~1.24 ms → ~1.26 ms
+VectorScanBenchmark/50000/512:            ~5.96 ms → ~5.90 ms
+VectorScanLargeWorkingSetBenchmark/100000/512: ~18.52 ms → ~13.08 ms
+
 ## Interpretation
 
 The latest benchmark results indicate that:
@@ -225,6 +252,7 @@ The latest benchmark results indicate that:
 - VectorScan was reverted to the clean SIMD distance path without prefetch overhead
 - hardware topology detection remains available for future cache-aware planning
 - the next Phase 2B work should focus on layout-oriented scan improvements rather than manual prefetching
+- reducing full result materialization and global sorting improves larger exact vector scan workloads
 
 ## Next Milestone
 
