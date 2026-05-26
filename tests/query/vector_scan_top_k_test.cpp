@@ -4,6 +4,7 @@
 
 #include "core/embedding_record.hpp"
 #include "query/query_request.hpp"
+#include "query/vector_block_builder.hpp"
 #include "query/vector_scan.hpp"
 
 using namespace memoriadb;
@@ -133,4 +134,40 @@ TEST(VectorScanTopKTest, SearchReturnsAllCandidatesWhenTopKIsLargerThanInput)
 
     EXPECT_EQ(response.results[0].embedding_id, 1);
     EXPECT_EQ(response.results[1].embedding_id, 2);
+}
+
+/**
+ * @brief Verifies block scan returns the same top-k result ordering as record scan.
+ */
+TEST(VectorScanTopKTest, SearchBlockMatchesRecordSearchOrdering)
+{
+    const std::vector<core::EmbeddingRecord> candidates =
+    {
+        MakeEmbeddingRecord(1, 1, {1.0F, 0.0F, 0.0F}),
+        MakeEmbeddingRecord(2, 2, {0.9F, 0.1F, 0.0F}),
+        MakeEmbeddingRecord(3, 3, {0.0F, 1.0F, 0.0F}),
+        MakeEmbeddingRecord(4, 4, {0.0F, 0.0F, 1.0F})
+    };
+
+    const query::QueryRequest request = MakeQueryRequest({1.0F, 0.0F, 0.0F}, 2);
+
+    const query::VectorScanResponse record_response = query::VectorScan::Search(request, candidates);
+
+    const query::VectorBlock block = query::VectorBlockBuilder::Build(candidates);
+
+    const query::VectorScanResponse block_response = query::VectorScan::SearchBlock(request, block);
+
+    ASSERT_TRUE(record_response.status.IsOk());
+    ASSERT_TRUE(block_response.status.IsOk());
+
+    ASSERT_EQ(record_response.results.size(), block_response.results.size());
+
+    for (std::size_t index = 0; index < record_response.results.size(); index++)
+    {
+        EXPECT_EQ(record_response.results[index].embedding_id, block_response.results[index].embedding_id);
+
+        EXPECT_EQ(record_response.results[index].content_id, block_response.results[index].content_id);
+
+        EXPECT_NEAR(record_response.results[index].score, block_response.results[index].score, 0.00001F);
+    }
 }

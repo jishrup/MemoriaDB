@@ -16,27 +16,18 @@ namespace
 
 /**
  * @brief Comparator that keeps the worst result at the top of the heap.
- *
- * The bounded top-k heap needs quick access to the current worst retained
- * result. If a newly scanned result is better than that worst retained result,
- * the heap replaces it.
  */
 struct WorstResultFirstComparator
 {
     /**
      * @brief Returns true if left should be ordered after right in the heap.
      *
-     * std::priority_queue keeps the highest-priority element at top. By using
-     * VectorScan::IsBetterResult-style ordering inverted through this comparator,
-     * the top of the heap becomes the worst result among the currently retained
-     * top-k candidates.
-     *
      * @param left Left scan result.
      * @param right Right scan result.
      * @return true If left is better than right.
      * @return false Otherwise.
      */
-    bool operator()(const VectorScanResult& left, 
+    bool operator()(const VectorScanResult& left,
                     const VectorScanResult& right) const
     {
         if (left.score != right.score)
@@ -47,6 +38,79 @@ struct WorstResultFirstComparator
         return left.embedding_id < right.embedding_id;
     }
 };
+
+/**
+ * @brief Inserts a scan result into a bounded top-k heap.
+ *
+ * @param result Candidate scan result.
+ * @param top_k Maximum number of retained results.
+ * @param top_results Bounded heap of retained top-k results.
+ */
+void InsertIntoTopKHeap(VectorScanResult result,
+                        std::uint32_t top_k,
+                        std::priority_queue<VectorScanResult,
+                                            std::vector<VectorScanResult>,
+                                            WorstResultFirstComparator>& top_results)
+{
+    if (top_results.size() < top_k)
+    {
+        top_results.push(result);
+        return;
+    }
+
+    const VectorScanResult& current_worst_result = top_results.top();
+
+    if (current_worst_result.score != result.score)
+    {
+        if (result.score > current_worst_result.score)
+        {
+            top_results.pop();
+            top_results.push(result);
+        }
+
+        return;
+    }
+
+    if (result.embedding_id < current_worst_result.embedding_id)
+    {
+        top_results.pop();
+        top_results.push(result);
+    }
+}
+
+/**
+ * @brief Converts a bounded top-k heap into sorted scan results.
+ *
+ * @param top_results Bounded heap of retained top-k results.
+ * @return std::vector<VectorScanResult> Sorted result list.
+ */
+std::vector<VectorScanResult> DrainTopKHeap(std::priority_queue<VectorScanResult,
+                                                               std::vector<VectorScanResult>,
+                                                               WorstResultFirstComparator>& top_results)
+{
+    std::vector<VectorScanResult> results;
+    results.reserve(top_results.size());
+
+    while (!top_results.empty())
+    {
+        results.push_back(top_results.top());
+        top_results.pop();
+    }
+
+    std::sort(results.begin(),
+              results.end(),
+              [](const VectorScanResult& left, const VectorScanResult& right)
+              {
+                  if (left.score != right.score)
+                  {
+                      return left.score > right.score;
+                  }
+
+                  return left.embedding_id < right.embedding_id;
+              });
+
+    return results;
+}
 
 }  // namespace
 
@@ -79,30 +143,56 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
         result.content_id = candidate.content_id;
         result.score = ComputeScore(request, candidate);
 
-        if (top_results.size() < request.top_k)
-        {
-            top_results.push(result);
-            continue;
-        }
-
-        const VectorScanResult& current_worst_result = top_results.top();
-
-        if (IsBetterResult(result, current_worst_result))
-        {
-            top_results.pop();
-            top_results.push(result);
-        }
+        InsertIntoTopKHeap(result, request.top_k, top_results);
     }
 
-    response.results.reserve(top_results.size());
+    response.results = DrainTopKHeap(top_results);
 
-    while (!top_results.empty())
+    return response;
+}
+
+/**
+ * @brief Executes exact vector scan over a contiguous vector block.
+ *
+ * @param request Query request containing query vector and metric.
+ * @param block Contiguous vector block.
+ * @return VectorScanResponse Scan status and ranked results.
+ */
+VectorScanResponse VectorScan::SearchBlock(const QueryRequest& request,
+                                           const VectorBlock& block)
+{
+    VectorScanResponse response;
+    response.status = core::Status::Ok();
+
+    if (request.top_k == 0 || block.vector_count == 0)
     {
-        response.results.push_back(top_results.top());
-        top_results.pop();
+        return response;
     }
 
-    std::sort(response.results.begin(), response.results.end(), IsBetterResult);
+    std::priority_queue<VectorScanResult,
+                        std::vector<VectorScanResult>,
+                        WorstResultFirstComparator> top_results;
+
+    std::vector<float> candidate_vector;
+    candidate_vector.resize(block.dimension);
+
+    for (std::size_t vector_index = 0; vector_index < block.vector_count; vector_index++)
+    {
+        const std::size_t vector_offset = vector_index * static_cast<std::size_t>(block.dimension);
+
+        std::copy(block.vector_data.begin() + static_cast<std::ptrdiff_t>(vector_offset),
+                  block.vector_data.begin() + static_cast<std::ptrdiff_t>(vector_offset + block.dimension),
+                  candidate_vector.begin());
+
+        VectorScanResult result;
+        result.embedding_id = block.embedding_ids[vector_index];
+        result.content_id = block.content_ids[vector_index];
+        result.score = ComputeScoreForVector(request, candidate_vector);
+
+        InsertIntoTopKHeap(result, request.top_k, top_results);
+    }
+
+    response.results = DrainTopKHeap(top_results);
 
     return response;
 }
@@ -117,21 +207,34 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
 float VectorScan::ComputeScore(const QueryRequest& request,
                                const core::EmbeddingRecord& candidate)
 {
+    return ComputeScoreForVector(request, candidate.vector);
+}
+
+/**
+ * @brief Computes the metric-specific score for a raw vector.
+ *
+ * @param request Query request containing distance metric.
+ * @param vector Raw candidate vector.
+ * @return float Computed score.
+ */
+float VectorScan::ComputeScoreForVector(const QueryRequest& request,
+                                        const std::vector<float>& vector)
+{
     switch (request.distance_metric)
     {
         case core::DistanceMetric::Cosine:
         {
-            return DistanceKernel::ComputeCosineSimilarity(request.query_vector, candidate.vector);
+            return DistanceKernel::ComputeCosineSimilarity(request.query_vector, vector);
         }
 
         case core::DistanceMetric::L2:
         {
-            return DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector, candidate.vector);
+            return DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector, vector);
         }
 
         case core::DistanceMetric::DotProduct:
         {
-            return DistanceKernel::ComputeDotProductScalar(request.query_vector, candidate.vector);
+            return DistanceKernel::ComputeDotProductScalar(request.query_vector, vector);
         }
     }
 
