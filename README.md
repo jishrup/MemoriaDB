@@ -82,20 +82,48 @@ docs/           - Architecture and design documents
 ---
 
 ## Build Instructions
+
 MemoriaDB uses a single build directory.
 
 ### Build Core
 cmake -S . -B build
-cmake --build build
+cmake --build build -j
 
 ### Build with Tests
-cmake -S . -B build -DMEMORIADB_BUILD_TESTS=ON
-cmake --build build
-ctest --test-dir build
+
+cmake -S . -B build \
+  -DMEMORIADB_BUILD_TESTS=ON
+
+cmake --build build -j
+
+ctest --test-dir build --output-on-failure
 
 ### Build with Benchmarks
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMEMORIADB_BUILD_BENCHMARKS=ON
-cmake --build build
+
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DMEMORIADB_BUILD_BENCHMARKS=ON
+
+cmake --build build -j
+
+### Build with Tests and Benchmarks
+
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DMEMORIADB_BUILD_TESTS=ON \
+  -DMEMORIADB_BUILD_BENCHMARKS=ON
+
+cmake --build build -j
+
+ctest --test-dir build --output-on-failure
+
+### Run Vector Scan Benchmark
+
+./build/benchmarks/vector_scan_benchmark
+
+### Run Query Engine Benchmark
+
+./build/benchmarks/query_engine_benchmark
 
 ---
 
