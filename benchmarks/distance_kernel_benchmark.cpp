@@ -42,7 +42,7 @@ static void DistanceKernelCosineScalarBenchmark(benchmark::State& state)
 
     for (auto _ : state)
     {
-        float score = memoriadb::query::DistanceKernel::ComputeCosineSimilarityScalar(left, right);
+        float score = memoriadb::query::DistanceKernel::ComputeCosineSimilarityScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
         benchmark::DoNotOptimize(score);
     }
 
@@ -63,7 +63,7 @@ static void DistanceKernelDotProductScalarBenchmark(benchmark::State& state)
 
     for (auto _ : state)
     {
-        float score = memoriadb::query::DistanceKernel::ComputeDotProductScalar(left, right);
+        float score = memoriadb::query::DistanceKernel::ComputeDotProductScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
         benchmark::DoNotOptimize(score);
     }
 
@@ -84,7 +84,7 @@ static void DistanceKernelNegativeL2ScalarBenchmark(benchmark::State& state)
 
     for (auto _ : state)
     {
-        float score = memoriadb::query::DistanceKernel::ComputeNegativeL2DistanceScalar(left, right);
+        float score = memoriadb::query::DistanceKernel::ComputeNegativeL2DistanceScalar(left.data(), right.data(), static_cast<std::uint32_t>(left.size()));
         benchmark::DoNotOptimize(score);
     }
 

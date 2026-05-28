@@ -4,6 +4,7 @@
 
 #include "core/embedding_record.hpp"
 #include "core/status.hpp"
+#include "query/vector_block.hpp"
 #include "query/query_request.hpp"
 
 namespace memoriadb
@@ -46,6 +47,16 @@ public:
     static VectorScanResponse Search(const QueryRequest& request,
                                      const std::vector<core::EmbeddingRecord>& candidates);
 
+    /**
+     * @brief Executes exact vector scan over a contiguous vector block.
+     *
+     * @param request Query request.
+     * @param block Contiguous vector block.
+     * @return VectorScanResponse Scan response.
+     */
+    static VectorScanResponse SearchBlock(const QueryRequest& request,
+                                          const VectorBlock& block);
+
 private:
     /**
      * @brief Computes metric-specific score for a candidate.
@@ -56,6 +67,16 @@ private:
      */
     static float ComputeScore(const QueryRequest& request,
                               const core::EmbeddingRecord& candidate);
+
+    /**
+     * @brief Computes metric-specific score for a raw vector.
+     *
+     * @param request Query request.
+     * @param vector Raw candidate vector.
+     * @return float Computed score.
+     */
+    static float ComputeScoreForVector(const QueryRequest& request,
+                                       const std::vector<float>& vector);
 
     /**
      * @brief Returns true if left result should rank ahead of right result.
