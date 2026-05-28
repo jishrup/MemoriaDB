@@ -236,6 +236,98 @@ VectorScanBenchmark/10000/512:            ~1.24 ms → ~1.26 ms
 VectorScanBenchmark/50000/512:            ~5.96 ms → ~5.90 ms
 VectorScanLargeWorkingSetBenchmark/100000/512: ~18.52 ms → ~13.08 ms
 
+## Contiguous VectorBlock Scan Execution
+
+After bounded top-k optimization, Phase 2B introduced a contiguous scan-oriented vector layout through `VectorBlock`.
+
+The goal was to reduce:
+
+- pointer chasing
+- fragmented vector access
+- temporary vector allocations
+- row-copy overhead during exact vector scan
+
+Previous scan path:
+
+EmbeddingRecord
+    ↓
+std::vector<float>
+    ↓
+scalar/SIMD cosine dispatch
+
+New scan-oriented layout:
+
+VectorBlock
+    ↓
+contiguous vector_data buffer
+    ↓
+raw-pointer SIMD cosine dispatch
+
+This separates:
+
+storage layout
+from
+scan execution layout
+
+without changing the underlying append-only storage architecture.
+
+### Initial Scalar Pointer Block Scan
+
+The first `VectorBlock` scan implementation still used scalar pointer kernels.
+
+Benchmark results:
+
+VectorBlockScanBenchmark/10000/512:  ~47.1 ms
+VectorBlockScanBenchmark/50000/512: ~238.5 ms
+VectorBlockScanBenchmark/100000/512: ~472.2 ms
+
+Observation:
+
+The contiguous layout alone was not sufficient because the scan path still bypassed SIMD dispatch.
+
+### Final SIMD-Dispatched VectorBlock Scan
+
+`VectorScan::SearchBlock()` was updated to use raw-pointer SIMD cosine dispatch.
+
+Final benchmark results:
+
+VectorBlockScanBenchmark/10000/512:   ~1.29 ms
+VectorBlockScanBenchmark/50000/512:   ~6.40 ms
+VectorBlockScanBenchmark/100000/512: ~12.85 ms
+
+Improvement progression:
+
+100K / 512:
+~472.2 ms → ~12.85 ms
+
+Approximate improvement:
+
+~36x faster
+
+Observation:
+
+The major improvement came from combining:
+
+- contiguous vector layout
+- copy-free raw-pointer scan execution
+- SIMD-dispatched cosine kernels
+
+This confirms that memory layout and scan execution strategy are tightly coupled after SIMD optimization becomes efficient.
+
+### Architectural Significance
+
+This establishes the initial Phase 2B scan-oriented execution foundation for:
+
+- cache-aware vector scan execution
+- future parallel scan partitioning
+- future NUMA-aware execution
+- future block-oriented query execution
+- future machine-specific scan tuning
+
+The underlying append-only storage architecture remains unchanged.
+
+`VectorBlock` currently acts as a scan-side execution optimization layer only.
+
 ## Interpretation
 
 The latest benchmark results indicate that:
@@ -253,12 +345,15 @@ The latest benchmark results indicate that:
 - hardware topology detection remains available for future cache-aware planning
 - the next Phase 2B work should focus on layout-oriented scan improvements rather than manual prefetching
 - reducing full result materialization and global sorting improves larger exact vector scan workloads
+- contiguous scan-oriented vector layouts significantly reduce exact vector scan overhead
+- SIMD efficiency depends heavily on memory layout and copy-free execution paths
+- separating storage layout from scan execution layout enables future hardware-aware optimizations
 
 ## Next Milestone
 
 Next Phase 2 target:
 
-Milestone 2B: cache-aware vector scan execution
+Milestone 2B: layout-oriented contiguous vector scan execution
 
 Initial optimization target:
 
@@ -266,5 +361,6 @@ Reduce memory-layout and candidate-scan overhead after SIMD cosine optimization
 
 Future optimization milestones:
 
-2B: cache-aware vector scan execution
-2C: parallel/vectorized query execution
+2B: layout-oriented contiguous vector scan execution
+2C: cache-aware and parallel vector scan execution
+2D: NUMA-aware scan execution
