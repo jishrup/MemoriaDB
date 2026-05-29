@@ -50,3 +50,7 @@ add_memoriadb_benchmark(storage_mode_end_to_end_benchmark
 add_memoriadb_benchmark(distance_kernel_benchmark
     distance_kernel_benchmark.cpp
 )
+
+add_memoriadb_benchmark(vector_block_builder_benchmark
+    vector_block_builder_benchmark.cpp
+)
