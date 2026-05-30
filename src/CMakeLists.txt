@@ -8,6 +8,7 @@ add_library(memoriadb
 
     query/distance_kernel.cpp
     query/query_validation.cpp
+    query/vector_block_statistics.cpp
     query/vector_scan.cpp 
     query/query_engine_impl.cpp
     query/vector_block_builder.cpp

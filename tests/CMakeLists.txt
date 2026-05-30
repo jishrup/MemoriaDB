@@ -23,6 +23,7 @@ add_executable(memoriadb_tests
     integration/integration_storage_mode_query_flow_test.cpp
 
     query/distance_kernel_test.cpp
+    query/vector_block_statistics_test.cpp
     query/vector_scan_top_k_test.cpp
     query/vector_block_builder_test.cpp
 )
