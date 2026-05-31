@@ -7,12 +7,13 @@ add_library(memoriadb
     config/system_config.cpp
 
     query/distance_kernel.cpp
+    query/query_engine_impl.cpp
     query/query_validation.cpp
+    query/vector_block_builder.cpp
     query/vector_block_statistics.cpp
     query/vector_scan.cpp 
+    query/vector_scan_partition.cpp
     query/vector_scan_planner.cpp
-    query/query_engine_impl.cpp
-    query/vector_block_builder.cpp
 
     storage/common/storage_factory.cpp
 
