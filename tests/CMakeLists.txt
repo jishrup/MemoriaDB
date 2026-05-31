@@ -26,6 +26,7 @@ add_executable(memoriadb_tests
     query/vector_block_builder_test.cpp
     query/vector_block_statistics_test.cpp
     query/vector_scan_top_k_test.cpp
+    query/vector_scan_partition_test.cpp
     query/vector_scan_planner_test.cpp
 )
 
