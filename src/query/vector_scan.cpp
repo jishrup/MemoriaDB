@@ -161,6 +161,26 @@ VectorScanResponse VectorScan::Search(const QueryRequest& request,
 VectorScanResponse VectorScan::SearchBlock(const QueryRequest& request,
                                            const VectorBlock& block)
 {
+    return SearchBlockPartition(request, block, 0, block.vector_count);
+}
+
+/**
+ * @brief Executes exact vector scan over a partition of a contiguous vector block.
+ *
+ * The scan range is half-open: start_index is included and end_index is excluded.
+ * Invalid or empty ranges return an empty successful response.
+ *
+ * @param request Query request containing query vector and metric.
+ * @param block Contiguous vector block.
+ * @param start_index Start vector index, inclusive.
+ * @param end_index End vector index, exclusive.
+ * @return VectorScanResponse Scan status and ranked results.
+ */
+VectorScanResponse VectorScan::SearchBlockPartition(const QueryRequest& request,
+                                                    const VectorBlock& block,
+                                                    std::size_t start_index,
+                                                    std::size_t end_index)
+{
     VectorScanResponse response;
     response.status = core::Status::Ok();
 
@@ -169,17 +189,22 @@ VectorScanResponse VectorScan::SearchBlock(const QueryRequest& request,
         return response;
     }
 
+    if (start_index >= end_index || start_index >= block.vector_count)
+    {
+        return response;
+    }
+
+    const std::size_t bounded_end_index = end_index > block.vector_count ? block.vector_count : end_index;
+
     std::priority_queue<VectorScanResult,
                         std::vector<VectorScanResult>,
                         WorstResultFirstComparator> top_results;
 
-    for (std::size_t vector_index = 0; vector_index < block.vector_count; vector_index++)
+    for (std::size_t vector_index = start_index; vector_index < bounded_end_index; vector_index++)
     {
-        const std::size_t vector_offset =
-            vector_index * static_cast<std::size_t>(block.dimension);
+        const std::size_t vector_offset = vector_index * static_cast<std::size_t>(block.dimension);
 
-        const float* candidate_vector =
-            block.vector_data.data() + vector_offset;
+        const float* candidate_vector = block.vector_data.data() + vector_offset;
 
         VectorScanResult result;
         result.embedding_id = block.embedding_ids[vector_index];
@@ -189,28 +214,25 @@ VectorScanResponse VectorScan::SearchBlock(const QueryRequest& request,
         {
             case core::DistanceMetric::Cosine:
             {
-                result.score =
-                    DistanceKernel::ComputeCosineSimilarity(request.query_vector.data(),
-                                                            candidate_vector,
-                                                            block.dimension);
+                result.score = DistanceKernel::ComputeCosineSimilarity(request.query_vector.data(),
+                                                                       candidate_vector,
+                                                                       block.dimension);
                 break;
             }
 
             case core::DistanceMetric::L2:
             {
-                result.score =
-                    DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector.data(),
-                                                                    candidate_vector,
-                                                                    block.dimension);
+                result.score = DistanceKernel::ComputeNegativeL2DistanceScalar(request.query_vector.data(),
+                                                                               candidate_vector,
+                                                                               block.dimension);
                 break;
             }
 
             case core::DistanceMetric::DotProduct:
             {
-                result.score =
-                    DistanceKernel::ComputeDotProductScalar(request.query_vector.data(),
-                                                            candidate_vector,
-                                                            block.dimension);
+                result.score = DistanceKernel::ComputeDotProductScalar(request.query_vector.data(),
+                                                                       candidate_vector,
+                                                                       block.dimension);
                 break;
             }
         }
