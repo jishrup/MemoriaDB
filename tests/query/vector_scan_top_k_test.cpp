@@ -171,3 +171,72 @@ TEST(VectorScanTopKTest, SearchBlockMatchesRecordSearchOrdering)
         EXPECT_NEAR(record_response.results[index].score, block_response.results[index].score, 0.00001F);
     }
 }
+
+/**
+ * @brief Verifies block partition scan returns results only from the requested range.
+ */
+TEST(VectorScanTopKTest, SearchBlockPartitionScansOnlyRequestedRange)
+{
+    const std::vector<core::EmbeddingRecord> candidates =
+    {
+        MakeEmbeddingRecord(1, 1, {1.0F, 0.0F, 0.0F}),
+        MakeEmbeddingRecord(2, 2, {0.9F, 0.1F, 0.0F}),
+        MakeEmbeddingRecord(3, 3, {0.0F, 1.0F, 0.0F}),
+        MakeEmbeddingRecord(4, 4, {0.0F, 0.0F, 1.0F})
+    };
+
+    const query::VectorBlock block =
+        query::VectorBlockBuilder::Build(candidates);
+
+    const query::QueryRequest request =
+        MakeQueryRequest({1.0F, 0.0F, 0.0F}, 2);
+
+    const query::VectorScanResponse response =
+        query::VectorScan::SearchBlockPartition(request, block, 2, 4);
+
+    ASSERT_TRUE(response.status.IsOk());
+    ASSERT_EQ(response.results.size(), 2);
+
+    EXPECT_EQ(response.results[0].embedding_id, 3);
+    EXPECT_EQ(response.results[1].embedding_id, 4);
+}
+
+/**
+ * @brief Verifies full-range partition scan matches normal block scan.
+ */
+TEST(VectorScanTopKTest, SearchBlockPartitionMatchesFullBlockScan)
+{
+    const std::vector<core::EmbeddingRecord> candidates =
+    {
+        MakeEmbeddingRecord(1, 1, {1.0F, 0.0F, 0.0F}),
+        MakeEmbeddingRecord(2, 2, {0.9F, 0.1F, 0.0F}),
+        MakeEmbeddingRecord(3, 3, {0.0F, 1.0F, 0.0F}),
+        MakeEmbeddingRecord(4, 4, {0.0F, 0.0F, 1.0F})
+    };
+
+    const query::VectorBlock block = query::VectorBlockBuilder::Build(candidates);
+
+    const query::QueryRequest request = MakeQueryRequest({1.0F, 0.0F, 0.0F}, 2);
+
+    const query::VectorScanResponse full_response = query::VectorScan::SearchBlock(request, block);
+
+    const query::VectorScanResponse partition_response = query::VectorScan::SearchBlockPartition(request, block, 0, block.vector_count);
+
+    ASSERT_TRUE(full_response.status.IsOk());
+    ASSERT_TRUE(partition_response.status.IsOk());
+
+    ASSERT_EQ(full_response.results.size(), partition_response.results.size());
+
+    for (std::size_t index = 0; index < full_response.results.size(); index++)
+    {
+        EXPECT_EQ(full_response.results[index].embedding_id,
+                  partition_response.results[index].embedding_id);
+
+        EXPECT_EQ(full_response.results[index].content_id,
+                  partition_response.results[index].content_id);
+
+        EXPECT_NEAR(full_response.results[index].score,
+                    partition_response.results[index].score,
+                    0.00001F);
+    }
+}

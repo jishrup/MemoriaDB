@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 #include "core/embedding_record.hpp"
@@ -56,6 +57,22 @@ public:
      */
     static VectorScanResponse SearchBlock(const QueryRequest& request,
                                           const VectorBlock& block);
+
+    /**
+     * @brief Executes exact vector scan over a partition of a contiguous vector block.
+     *
+     * The scan range is half-open: start_index is included and end_index is excluded.
+     *
+     * @param request Query request.
+     * @param block Contiguous vector block.
+     * @param start_index Start vector index, inclusive.
+     * @param end_index End vector index, exclusive.
+     * @return VectorScanResponse Scan response.
+     */
+    static VectorScanResponse SearchBlockPartition(const QueryRequest& request,
+                                                   const VectorBlock& block,
+                                                   std::size_t start_index,
+                                                   std::size_t end_index);
 
 private:
     /**
