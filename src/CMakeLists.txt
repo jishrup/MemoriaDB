@@ -14,6 +14,7 @@ add_library(memoriadb
     query/vector_scan.cpp 
     query/vector_scan_partition.cpp
     query/vector_scan_planner.cpp
+    query/vector_scan_result_merger.cpp
 
     storage/common/storage_factory.cpp
 
