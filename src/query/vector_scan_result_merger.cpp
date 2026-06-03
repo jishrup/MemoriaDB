@@ -10,11 +10,11 @@ namespace
 {
 
 /**
- * @brief Returns true if left result should rank ahead of right result.
+ * @brief Returns true if the left result should rank ahead of the right result.
  *
  * @param left Left result.
  * @param right Right result.
- * @return true If left is better.
+ * @return true If left result should rank ahead.
  * @return false Otherwise.
  */
 bool IsBetterResult(const VectorScanResult& left,
@@ -31,24 +31,24 @@ bool IsBetterResult(const VectorScanResult& left,
 }  // namespace
 
 /**
- * @brief Merges multiple partition result sets into one globally ranked top-k result set.
+ * @brief Merges multiple vector scan responses into one ranked response.
  *
- * @param partition_results Partition-local scan responses.
- * @param top_k Maximum number of global results to return.
- * @return VectorScanResponse Merged scan response.
+ * @param request Query request containing top-k.
+ * @param partition_responses Partition-local scan responses.
+ * @return VectorScanResponse Final merged scan response.
  */
-VectorScanResponse VectorScanResultMerger::Merge(const std::vector<VectorScanResponse>& partition_results,
-                                                 std::uint32_t top_k)
+VectorScanResponse VectorScanResultMerger::Merge(const QueryRequest& request,
+                                                 const std::vector<VectorScanResponse>& partition_responses)
 {
     VectorScanResponse merged_response;
     merged_response.status = core::Status::Ok();
 
-    if (top_k == 0)
+    if (request.top_k == 0 || partition_responses.empty())
     {
         return merged_response;
     }
 
-    for (const VectorScanResponse& partition_response : partition_results)
+    for (const VectorScanResponse& partition_response : partition_responses)
     {
         if (!partition_response.status.IsOk())
         {
@@ -56,18 +56,19 @@ VectorScanResponse VectorScanResultMerger::Merge(const std::vector<VectorScanRes
             return merged_response;
         }
 
-        merged_response.results.insert(merged_response.results.end(),
-                                       partition_response.results.begin(),
-                                       partition_response.results.end());
+        for (const VectorScanResult& result : partition_response.results)
+        {
+            merged_response.results.push_back(result);
+        }
     }
 
     std::sort(merged_response.results.begin(),
               merged_response.results.end(),
               IsBetterResult);
 
-    if (merged_response.results.size() > top_k)
+    if (merged_response.results.size() > request.top_k)
     {
-        merged_response.results.resize(top_k);
+        merged_response.results.resize(request.top_k);
     }
 
     return merged_response;

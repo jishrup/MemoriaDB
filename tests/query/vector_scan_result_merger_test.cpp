@@ -1,57 +1,59 @@
 #include <gtest/gtest.h>
 
+#include <vector>
+
+#include "query/query_request.hpp"
 #include "query/vector_scan_result_merger.hpp"
 
 using namespace memoriadb;
 
 /**
- * @brief Verifies merger returns globally sorted top-k results.
+ * @brief Builds a scan result for merger tests.
+ *
+ * @param embedding_id Embedding identifier.
+ * @param content_id Content identifier.
+ * @param score Result score.
+ * @return query::VectorScanResult Scan result.
  */
-TEST(VectorScanResultMergerTest, MergeReturnsGlobalTopKResults)
+query::VectorScanResult MakeScanResult(core::EmbeddingId embedding_id,
+                                       core::ContentId content_id,
+                                       float score)
 {
-    query::VectorScanResponse first_partition;
-    first_partition.status = core::Status::Ok();
-    first_partition.results = {{1, 10, 0.95F}, {4, 40, 0.50F}};
+    query::VectorScanResult result;
+    result.embedding_id = embedding_id;
+    result.content_id = content_id;
+    result.score = score;
 
-    query::VectorScanResponse second_partition;
-    second_partition.status = core::Status::Ok();
-    second_partition.results = {{2, 20, 0.90F}, {3, 30, 0.80F}};
-
-    const std::vector<query::VectorScanResponse> partition_results ={first_partition, second_partition};
-
-    const query::VectorScanResponse merged_response = query::VectorScanResultMerger::Merge(partition_results, 3);
-
-    ASSERT_TRUE(merged_response.status.IsOk());
-    ASSERT_EQ(merged_response.results.size(), 3);
-
-    EXPECT_EQ(merged_response.results[0].embedding_id, 1);
-    EXPECT_EQ(merged_response.results[1].embedding_id, 2);
-    EXPECT_EQ(merged_response.results[2].embedding_id, 3);
+    return result;
 }
 
 /**
- * @brief Verifies merger applies deterministic embedding-id tie breaking.
+ * @brief Builds a successful vector scan response for merger tests.
+ *
+ * @param results Scan results.
+ * @return query::VectorScanResponse Scan response.
  */
-TEST(VectorScanResultMergerTest, MergeBreaksScoreTiesByEmbeddingId)
+query::VectorScanResponse MakeScanResponse(const std::vector<query::VectorScanResult>& results)
 {
-    query::VectorScanResponse first_partition;
-    first_partition.status = core::Status::Ok();
-    first_partition.results = {{3, 30, 1.0F}};
+    query::VectorScanResponse response;
+    response.status = core::Status::Ok();
+    response.results = results;
 
-    query::VectorScanResponse second_partition;
-    second_partition.status = core::Status::Ok();
-    second_partition.results = {{1, 10, 1.0F}, {2, 20, 1.0F}};
+    return response;
+}
 
-    const std::vector<query::VectorScanResponse> partition_results = {first_partition, second_partition};
+/**
+ * @brief Builds a query request with the provided top-k value.
+ *
+ * @param top_k Requested top-k.
+ * @return query::QueryRequest Query request.
+ */
+query::QueryRequest MakeQueryRequest(std::uint32_t top_k)
+{
+    query::QueryRequest request;
+    request.top_k = top_k;
 
-    const query::VectorScanResponse merged_response = query::VectorScanResultMerger::Merge(partition_results, 3);
-
-    ASSERT_TRUE(merged_response.status.IsOk());
-    ASSERT_EQ(merged_response.results.size(), 3);
-
-    EXPECT_EQ(merged_response.results[0].embedding_id, 1);
-    EXPECT_EQ(merged_response.results[1].embedding_id, 2);
-    EXPECT_EQ(merged_response.results[2].embedding_id, 3);
+    return request;
 }
 
 /**
@@ -59,14 +61,52 @@ TEST(VectorScanResultMergerTest, MergeBreaksScoreTiesByEmbeddingId)
  */
 TEST(VectorScanResultMergerTest, MergeReturnsEmptyWhenTopKIsZero)
 {
-    query::VectorScanResponse partition;
-    partition.status = core::Status::Ok();
-    partition.results = {{1, 10, 1.0F}};
+    const query::QueryRequest request = MakeQueryRequest(0);
 
-    const std::vector<query::VectorScanResponse> partition_results ={partition};
+    const std::vector<query::VectorScanResponse> partition_responses ={MakeScanResponse({MakeScanResult(1, 10, 1.0F)})};
 
-    const query::VectorScanResponse merged_response = query::VectorScanResultMerger::Merge(partition_results, 0);
+    const query::VectorScanResponse response = query::VectorScanResultMerger::Merge(request, partition_responses);
 
-    ASSERT_TRUE(merged_response.status.IsOk());
-    EXPECT_TRUE(merged_response.results.empty());
+    ASSERT_TRUE(response.status.IsOk());
+    EXPECT_TRUE(response.results.empty());
+}
+
+/**
+ * @brief Verifies merger combines partition results and keeps only final top-k.
+ */
+TEST(VectorScanResultMergerTest, MergeKeepsOnlyFinalTopKResults)
+{
+    const query::QueryRequest request = MakeQueryRequest(3);
+
+    const std::vector<query::VectorScanResponse> partition_responses ={ MakeScanResponse({MakeScanResult(4, 40, 0.70F), MakeScanResult(2, 20, 0.90F)}),
+                                                                        MakeScanResponse({MakeScanResult(3, 30, 0.80F), MakeScanResult(1, 10, 1.00F)})};
+
+    const query::VectorScanResponse response = query::VectorScanResultMerger::Merge(request, partition_responses);
+
+    ASSERT_TRUE(response.status.IsOk());
+    ASSERT_EQ(response.results.size(), 3);
+
+    EXPECT_EQ(response.results[0].embedding_id, 1);
+    EXPECT_EQ(response.results[1].embedding_id, 2);
+    EXPECT_EQ(response.results[2].embedding_id, 3);
+}
+
+/**
+ * @brief Verifies merger uses embedding id for deterministic tie-breaking.
+ */
+TEST(VectorScanResultMergerTest, MergeBreaksScoreTiesByEmbeddingId)
+{
+    const query::QueryRequest request = MakeQueryRequest(3);
+
+    const std::vector<query::VectorScanResponse> partition_responses = { MakeScanResponse({MakeScanResult(3, 30, 1.0F), MakeScanResult(1, 10, 1.0F)}),
+                                                                         MakeScanResponse({MakeScanResult(2, 20, 1.0F)})};
+
+    const query::VectorScanResponse response = query::VectorScanResultMerger::Merge(request, partition_responses);
+
+    ASSERT_TRUE(response.status.IsOk());
+    ASSERT_EQ(response.results.size(), 3);
+
+    EXPECT_EQ(response.results[0].embedding_id, 1);
+    EXPECT_EQ(response.results[1].embedding_id, 2);
+    EXPECT_EQ(response.results[2].embedding_id, 3);
 }
