@@ -54,3 +54,7 @@ add_memoriadb_benchmark(distance_kernel_benchmark
 add_memoriadb_benchmark(vector_block_builder_benchmark
     vector_block_builder_benchmark.cpp
 )
+
+add_memoriadb_benchmark(vector_block_scan_executor_benchmark
+    vector_block_scan_executor_benchmark.cpp
+)
