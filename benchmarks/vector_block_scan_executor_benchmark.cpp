@@ -106,7 +106,7 @@ static void VectorBlockExecutorDirectBenchmark(benchmark::State& state)
  *
  * @param state Google Benchmark state.
  */
-static void VectorBlockExecutorPartitionedSequentialBenchmark(benchmark::State& state)
+static void VectorBlockExecutorParallelBenchmark(benchmark::State& state)
 {
     const std::size_t num_embeddings = static_cast<std::size_t>(state.range(0));
     const std::size_t dimension = static_cast<std::size_t>(state.range(1));
@@ -138,7 +138,7 @@ BENCHMARK(VectorBlockExecutorDirectBenchmark)
     ->Args({50000, 512})
     ->Args({100000, 512});
 
-BENCHMARK(VectorBlockExecutorPartitionedSequentialBenchmark)
+BENCHMARK(VectorBlockExecutorParallelBenchmark)
     ->Args({10000, 512, 2})
     ->Args({50000, 512, 2})
     ->Args({100000, 512, 2})
