@@ -136,3 +136,41 @@ TEST(VectorBlockScanExecutorTest, ExecutePartitionedPlanMatchesDirectBlockScan)
         EXPECT_NEAR(expected_response.results[index].score, actual_response.results[index].score, 0.00001F);
     }
 }
+
+/**
+ * @brief Verifies parallel planned execution matches direct block scan.
+ */
+TEST(VectorBlockScanExecutorTest, ExecuteParallelPlanMatchesDirectBlockScan)
+{
+    std::vector<core::EmbeddingRecord> candidates;
+
+    for (std::uint32_t index = 0; index < 100; index++)
+    {
+        candidates.push_back(MakeEmbeddingRecord(index + 1, index + 1, {static_cast<float>(index + 1), 1.0F, 0.0F}));
+    }
+
+    const query::VectorBlock block = query::VectorBlockBuilder::Build(candidates);
+
+    const query::QueryRequest request = MakeQueryRequest({1.0F, 0.0F, 0.0F}, 10);
+
+    query::VectorScanPlan plan;
+    plan.strategy = query::VectorScanStrategy::ParallelVectorBlockScan;
+    plan.worker_count = 4;
+
+    const query::VectorScanResponse expected_response = query::VectorScan::SearchBlock(request, block);
+
+    const query::VectorScanResponse actual_response = query::VectorBlockScanExecutor::Execute(request, block, plan);
+
+    ASSERT_TRUE(expected_response.status.IsOk());
+    ASSERT_TRUE(actual_response.status.IsOk());
+    ASSERT_EQ(expected_response.results.size(), actual_response.results.size());
+
+    for (std::size_t index = 0; index < expected_response.results.size(); index++)
+    {
+        EXPECT_EQ(expected_response.results[index].embedding_id, actual_response.results[index].embedding_id);
+
+        EXPECT_EQ(expected_response.results[index].content_id, actual_response.results[index].content_id);
+
+        EXPECT_NEAR(expected_response.results[index].score, actual_response.results[index].score, 0.00001F);
+    }
+}
